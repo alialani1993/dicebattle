@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roll Battles prototype</title>
+<meta name="claude:search" content="A playable prototype of a dice battle game where you face a CPU opponent. Both sides roll dice in public, take turns placing dice into a five-slot lane, and the lanes resolve slot by slot with number, multiplier and ability faces like Lock, Steal, Reverse and Swap. A settings panel adjusts win conditions, placement order, rerolls and a backgammon-style double. Dark red felt table with ivory dice, plus shader dice skins modeled on real swirl resin, metal, galaxy glitter, gemstone and ember dice, chosen in a 3D loadout editor. Dice can be dragged into lane slots.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3a0e18;--felt:#5a1a29;--rail:#240a10;--ink:#f6ecdb;--mute:#d6bba9;--line:rgba(246,236,219,.2);--you:#35d0c0;--cpu:#ff8a65;--gold:#e6b450;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid transparent;background:var(--ink);color:#3a0e18;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.you{background:var(--you);color:#062520}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,.tdie:focus-visible,.slot:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1000px;margin:0 auto;padding:20px 16px 8px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:4px 0 0;color:var(--mute)}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.lp{color:var(--mute);font-weight:600;align-self:center}
+</style>
+<header>
+  <div><h1>Roll Battles</h1><p id="subtitle">PvP prototype: you against the CPU</p></div>
+  <div class="hbtns"><span class="lp" id="lp">Session 0 LP</span><span class="lp" id="netchip" hidden></span><button class="btn ghost" id="b-online" data-act="online">Play online</button><button class="btn ghost" id="b-leave" data-act="leave" hidden>Leave</button><button class="btn ghost" data-act="loadout">Loadout</button><button class="btn ghost" data-act="settings">Settings</button><button class="btn" data-act="new">New match</button></div>
+</header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:0 16px 32px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin:8px 0 14px}
+.who{border-radius:16px;padding:10px 14px;background:rgba(0,0,0,.22)}
+.who.c{border-left:6px solid var(--cpu)}.who.p{border-right:6px solid var(--you);text-align:right}
+.who h2{margin:0;font-size:18px}.who .m{font-size:15px;color:var(--mute)}
+.dots{display:inline-flex;gap:6px;vertical-align:middle}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.who.c .dots i.on{background:var(--cpu);border-color:var(--cpu)}.who.p .dots i.on{background:var(--you);border-color:var(--you)}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}.bar b{display:block;height:100%}
+.who.c .bar b{background:var(--cpu)}.who.p .bar b{background:var(--you);margin-left:auto}
+.mid{text-align:center;padding:8px 4px;font-size:15px;color:var(--mute)}.mid strong{display:block;font-size:20px;color:var(--ink)}
+.stake{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:var(--gold);color:#3a2200;font-weight:700}
+@media(max-width:560px){.who h2{font-size:16px}.mid strong{font-size:17px}}
+</style>
+<main>
+<section class="score" aria-label="Scoreboard">
+  <div class="who c" id="sc-c"></div>
+  <div class="mid" id="mid"></div>
+  <div class="who p" id="sc-p"></div>
+</section>
+
+<style>
+.table{border-radius:28px;border:10px solid var(--rail);background:radial-gradient(ellipse at 50% 45%,#71243a,var(--felt) 70%);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 10px 0 #12050a;padding:14px clamp(10px,3vw,28px)}
+.row{display:flex;justify-content:space-between;align-items:baseline;max-width:560px;margin:8px auto 6px;color:var(--mute);font-size:15px}
+.row b{font-size:26px;color:var(--ink)}.row .c{color:var(--cpu);font-weight:700}.row .p{color:var(--you);font-weight:700}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:70px;margin:6px 0}
+.tdie{width:min(64px,16vw);background:none;border:0;padding:0;display:grid;gap:2px;justify-items:center;cursor:pointer;color:var(--mute);font-size:13px}
+.tdie[disabled]{cursor:default}
+.tdie.sel .die{transform:translateY(-6px);box-shadow:0 0 0 4px var(--you),0 10px 0 rgba(0,0,0,.35)}
+.tdie.cpu{cursor:default}
+.lane{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;max-width:560px;margin:0 auto}
+.slot{position:relative;aspect-ratio:1;border-radius:16%;border:2px dashed var(--line);display:grid;place-items:center;background:none;padding:0;color:var(--mute);font-weight:600}
+.slot.filled{border:0}
+.slot.open{border-color:var(--you);background:rgba(53,208,192,.1);cursor:pointer}
+.slot.active .die{transform:translateY(-5px) scale(1.07);box-shadow:0 0 0 4px var(--ink),0 9px 0 rgba(0,0,0,.35)}
+.slot.past{opacity:.7}
+.vs{display:flex;align-items:center;gap:12px;max-width:560px;margin:14px auto;color:var(--mute);font-size:14px}
+.vs::before,.vs::after{content:"";flex:1;height:2px;background:var(--line)}
+.die{position:relative;display:grid;place-items:center;align-content:center;width:100%;aspect-ratio:1;border-radius:16%;background:var(--ink);color:#2b1a14;box-shadow:inset 0 -6px 0 rgba(70,35,20,.22),0 6px 0 rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s;line-height:1}
+.die b{font-size:clamp(20px,5vw,30px);font-weight:800}
+.die b.w{font-size:clamp(13px,2.6vw,15px);font-weight:700}
+.die i{font-style:normal;font-size:13px;font-weight:600;margin-top:2px}
+.f-mult2,.f-total2{background:var(--gold);color:#3a2200}
+.f-lock,.f-steal,.f-shield,.f-snuff,.f-reverse,.f-swap,.f-anchor,.f-reroll{background:#262b36;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 6px 0 rgba(0,0,0,.35)}
+.f-reverse{color:#f5e663}.f-swap{color:#9cf07a}.f-anchor{color:#cfd3e0}.f-reroll{color:#ffb35c}.f-lock{color:#a9bbff}.f-steal{color:#ff9b7a}.f-shield{color:#5fd8c8}.f-snuff{color:#d4a8ff}
+.f-blank{background:#e9dcc6;color:#a08878}
+.cube3{display:block;width:100%;aspect-ratio:1;perspective:420px;animation:hop var(--t) ease-out}
+.cb{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+.cb>.die{position:absolute;inset:0;backface-visibility:hidden;transition:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.14),inset 0 -5px 0 rgba(0,0,0,.12)}
+.cb>.die:nth-child(1){transform:translateZ(var(--h))}
+.cb>.die:nth-child(2){transform:rotateY(180deg) translateZ(var(--h))}
+.cb>.die:nth-child(3){transform:rotateY(90deg) translateZ(var(--h))}
+.cb>.die:nth-child(4){transform:rotateY(-90deg) translateZ(var(--h))}
+.cb>.die:nth-child(5){transform:rotateX(90deg) translateZ(var(--h))}
+.cb>.die:nth-child(6){transform:rotateX(-90deg) translateZ(var(--h))}
+@keyframes hop{0%{transform:translateY(-40%)}35%{transform:translateY(0)}55%{transform:translateY(-14%)}75%{transform:none}100%{transform:none}}
+.tdie.land .die{animation:land .3s ease-out}
+@keyframes land{0%{transform:scale(1.08)}60%{transform:scale(.96)}100%{transform:none}}
+.label{text-align:center;color:var(--mute);font-size:15px;margin:4px 0 0}.label b{color:var(--ink)}
+.rollwrap{display:flex;justify-content:center;margin:14px 0}
+.btn.roll{min-height:56px;padding:0 32px;font-size:20px;font-weight:800;background:var(--gold);color:#3a2200;box-shadow:0 5px 0 #8a5d10}
+.btn.roll:active{transform:translateY(3px);box-shadow:0 2px 0 #8a5d10}
+.die.sk{background:#2a2030;box-shadow:inset 0 -5px 0 rgba(0,0,0,.28),0 6px 0 rgba(0,0,0,.35);overflow:hidden}
+.die.sk::before{content:"";position:absolute;inset:0;border-radius:inherit;background-image:var(--skin);background-size:100% 100%;background-position:0 0}
+.die.sk.anim::before{background-size:3200% 100%;animation:skinplay 3.2s steps(32,jump-none) infinite paused}
+.die.sk.anim:hover::before,.tdie:hover .die.anim::before,.tdie.sel .die.anim::before,.slot.active .die.anim::before,.skb:hover .die.anim::before,.die.ghost.anim::before{animation-play-state:running}
+.die.sk>*{position:relative;z-index:1}
+.die.sk svg{width:52%;height:auto;display:block}
+@keyframes skinplay{to{background-position:100% 0}}
+.ink-d{color:#1d1020}.ink-l,.ink-h{color:#fff6ec}
+.ink-d b,.ink-d i{text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.ink-h b,.ink-h i{text-shadow:0 0 3px rgba(0,0,0,.9),0 0 7px rgba(0,0,0,.6)}.ink-h svg{filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
+.skf-swirl{--skin:linear-gradient(135deg,#0b4f5a,#f06b8b 60%,#f5e6d3)}.skf-metal{--skin:linear-gradient(180deg,#5a4320,#ffd27a 70%,#8a6428)}.skf-gem{--skin:radial-gradient(circle at 45% 50%,#c49af0,#38105e 75%)}.skf-galaxy{--skin:radial-gradient(circle at 30% 30%,#3f6fe0,#120530 70%)}.skf-ember{--skin:radial-gradient(circle at 50% 50%,#ff8a2a,#140a0a 60%)}
+.die.l3{overflow:hidden}
+.die.l3::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:radial-gradient(circle at var(--hx,35%) var(--hy,30%),rgba(255,255,255,var(--hs,0)) 0,rgba(255,255,255,0) var(--hr,26%)),linear-gradient(rgba(0,0,0,var(--dk,0)),rgba(0,0,0,var(--dk,0)))}
+.die.g-metal::after{background:linear-gradient(180deg,rgba(255,255,255,0) calc(var(--mb,50%) - 16%),rgba(255,255,255,var(--ms,.45)) var(--mb,50%),rgba(255,255,255,0) calc(var(--mb,50%) + 22%)),radial-gradient(circle at var(--hx,35%) var(--hy,30%),rgba(255,255,255,var(--hs,0)) 0,rgba(255,255,255,0) var(--hr,26%)),linear-gradient(rgba(0,0,0,var(--dk,0)),rgba(0,0,0,var(--dk,0)))}
+.tier{font-weight:600;font-size:13px}.t-Common{color:#c9b8ab}.t-Rare{color:#7fbfff}.t-Epic{color:#d0a6ff}.t-Legendary{color:#ffb35c}
+.tdie:not([disabled]){touch-action:none}
+.tdie.dragging{opacity:.3}
+.slot.hot{border-style:solid;border-color:var(--you);background:rgba(53,208,192,.25)}
+.die.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:30;transition:none!important;box-shadow:0 14px 24px rgba(0,0,0,.45)}
+.skins{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+.skb{display:grid;justify-items:center;gap:2px;width:92px;padding:6px 4px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink);font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px}
+.skb .die{width:48px}.skb .die b{font-size:20px}.skb.on{border-color:var(--you);background:rgba(53,208,192,.12)}
+.res{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;background:#1b0a0f;z-index:2}
+.res.good{color:var(--you)}.res.bad{color:var(--bad)}.res.ab{color:#a9bbff}.res.mult{color:var(--gold)}
+</style>
+<section class="table" aria-label="Table">
+  <p class="label" id="lab-c"></p>
+  <div class="tray" id="tray-c" aria-label="CPU's roll"></div>
+  <div class="row"><span class="c" id="lane-name-c">CPU lane</span><span>score <b id="run-c">0</b></span></div>
+  <div class="lane" id="lane-c"></div>
+  <div class="vs" id="vs">slot 1 resolves first</div>
+  <div class="rollwrap" id="rollwrap"><button class="btn roll" id="b-roll" data-act="roll">Roll dice</button></div>
+  <div class="lane" id="lane-p"></div>
+  <div class="row"><span class="p">Your lane</span><span>score <b id="run-p">0</b></span></div>
+  <div class="tray" id="tray-p" aria-label="Your roll"></div>
+  <p class="label" id="lab-p"></p>
+</section>
+
+<style>
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0}
+.status{font-size:17px;font-weight:600;flex:1 1 260px}
+.status small{display:block;font-weight:400;color:var(--mute);font-size:15px}
+.abtns{display:flex;gap:8px;flex-wrap:wrap}
+#clock{color:var(--gold)}
+</style>
+<section class="actions" aria-live="polite">
+  <div class="status" id="status"></div>
+  <div class="abtns">
+    <button class="btn ghost" id="b-rr" data-act="rr">Reroll</button>
+    <button class="btn ghost" id="b-dbl" data-act="dbl">Offer ×2</button>
+    <button class="btn ghost" id="b-skip" data-act="skip">Skip animation</button>
+    <button class="btn you" id="b-next" data-act="next">Next round</button>
+  </div>
+</section>
+
+<style>
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.panel{background:rgba(0,0,0,.22);border-radius:18px;padding:14px 16px}
+.panel h3{margin:0 0 8px;font-size:18px}
+.log{max-height:300px;overflow-y:auto;font-size:15px;margin:0;padding:0;list-style:none}
+.log li{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.log .head{color:var(--gold);font-weight:600;padding-top:8px}.log .p{color:#bdf2ec}.log .c{color:#ffd0bf}
+.lrow{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px;color:var(--mute);font-size:14px}
+.mini{display:grid;grid-template-columns:repeat(var(--f),minmax(0,40px));gap:5px}
+.mini .die{border-radius:20%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.mini .die b{font-size:16px}.mini .die b.w{font-size:13px;font-weight:600;letter-spacing:-.02em}.mini .die i{display:none}
+.rules{font-size:15px;color:var(--ink)}.rules ul{padding-left:18px;margin:6px 0}.rules li{margin:3px 0}
+.legend{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px 10px;align-items:center;font-size:15px;margin-top:10px}
+.legend .die{width:44px}.legend .die b{font-size:18px}.legend .die b.w{font-size:13px}.legend .die i{font-size:13px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+</style>
+<section class="panels">
+  <div class="panel"><h3>Match log</h3><ul class="log" id="log"></ul></div>
+  <div class="panel"><h3>Loadouts</h3><p id="ld-note" style="margin:0 0 8px;color:var(--mute);font-size:15px"></p><div id="loadout"></div></div>
+  <div class="panel rules">
+    <h3>Rules</h3>
+    <ul>
+      <li>Both sides roll in public, then take turns placing one die into any empty slot of their own lane. Tap a die then a slot, or drag the die onto a slot.</li>
+      <li>Players place in snake order (A, B, B, A, A, …). Before placing, you may reroll any of your unplaced dice, as many times as your rerolls allow, or offer ×2 stakes. A fold loses at the current stakes.</li>
+      <li>Slots resolve 1 to 5. In each slot: Locks, then Steals, then Snuff, Shield, Anchor and Reroll, then Reverse and Swap, then scoring. The round's first player goes first at each step.</li>
+      <li>Abilities target the opponent's face in the same slot.</li>
+    </ul>
+    <div class="legend" id="legend"></div>
+  </div>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(10,2,5,.7);display:grid;place-items:center;padding:16px;z-index:10}
+.modal[hidden]{display:none}
+.card{background:#2a0c14;border:2px solid var(--line);border-radius:22px;padding:22px;max-width:620px;width:100%;max-height:90vh;overflow-y:auto}
+.card h2{margin:0 0 6px;font-size:28px;line-height:1.1}
+.card p{margin:6px 0;color:var(--mute)}
+.big{font-size:44px;font-weight:800;line-height:1.1;margin:8px 0}
+.mbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 16px;margin-top:12px}
+.form label{display:grid;gap:4px;font-size:15px;color:var(--mute)}
+.form input,.form select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#1b0a0f;color:var(--ink);padding:0 10px}
+.form input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--you)}
+.form .chk{grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.card.wide{max-width:920px}
+.card.sheet{padding-bottom:0}
+.lhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:6px}
+.lhead h2{margin:0;flex:1 1 auto}
+.lhead p{margin:0;flex:1 1 100%}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;margin:14px 0}
+.dcard{display:grid;justify-items:center;gap:4px;background:rgba(0,0,0,.24);border-radius:18px;padding:22px 10px 12px;text-align:center;border:2px solid transparent}
+.dcard b{font-size:17px}.dcard .estat{font-size:13px;color:var(--mute);line-height:1.35}
+.dcard.add{border:2px dashed var(--line);background:none;color:var(--mute);font-weight:600;cursor:pointer;align-content:center;min-height:190px}
+.dcard.add span{font-size:40px;line-height:1;color:var(--ink)}
+.stage{--s:76px;width:calc(var(--s) * 1.6);height:calc(var(--s) * 1.6);display:grid;place-items:center;perspective:700px;touch-action:none;cursor:grab;user-select:none}
+.stage:active{cursor:grabbing}
+.c3{--h:calc(var(--s) / 2);position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.c3.drag{transition:none}
+.c3f{position:absolute;inset:0;padding:0;border:0;background:none;backface-visibility:hidden;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.c3f .die{height:100%;border-radius:14%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.16),inset 0 -5px 0 rgba(0,0,0,.12)}
+.c3f .die b{font-size:calc(var(--s) * .4)}.c3f .die b.w{font-size:max(13px,calc(var(--s) * .2))}.c3f .die i{font-size:13px}
+.c3f[data-side="0"]{transform:translate3d(0,0,var(--h)) rotateX(0deg) rotateY(0deg)}
+.c3f[data-side="1"]{transform:translate3d(0,0,calc(var(--h) * -1)) rotateX(0deg) rotateY(180deg)}
+.c3f[data-side="2"]{transform:translate3d(var(--h),0,0) rotateX(0deg) rotateY(90deg)}
+.c3f[data-side="3"]{transform:translate3d(calc(var(--h) * -1),0,0) rotateX(0deg) rotateY(-90deg)}
+.c3f[data-side="4"]{transform:translate3d(0,calc(var(--h) * -1),0) rotateX(90deg) rotateY(0deg)}
+.c3f[data-side="5"]{transform:translate3d(0,var(--h),0) rotateX(-90deg) rotateY(0deg)}
+.netstage{--u:calc(var(--s) + 10px);width:100%;height:calc(var(--u) * 3 + 24px);display:grid;place-items:center;perspective:900px;touch-action:none;margin:8px 0}
+.netstage[data-cube]{cursor:grab}
+.open .c3f[data-side="3"]{transform:translate3d(calc(var(--u) * -1.5),0,0) rotateX(0deg) rotateY(0deg)}
+.open .c3f[data-side="0"]{transform:translate3d(calc(var(--u) * -.5),0,0) rotateX(0deg) rotateY(0deg)}
+.open .c3f[data-side="2"]{transform:translate3d(calc(var(--u) * .5),0,0) rotateX(0deg) rotateY(0deg)}
+.open .c3f[data-side="1"]{transform:translate3d(calc(var(--u) * 1.5),0,0) rotateX(0deg) rotateY(0deg)}
+.open .c3f[data-side="4"]{transform:translate3d(calc(var(--u) * -.5),calc(var(--u) * -1),0) rotateX(0deg) rotateY(0deg)}
+.open .c3f[data-side="5"]{transform:translate3d(calc(var(--u) * -.5),var(--u),0) rotateX(0deg) rotateY(0deg)}
+.open .c3f{cursor:pointer}
+.open .c3f.on .die{box-shadow:0 0 0 4px var(--you),inset 0 -5px 0 rgba(0,0,0,.12)}
+.esel{text-align:center;font-weight:600;margin:4px 0 10px!important;color:var(--ink)!important}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;padding:12px;border-radius:16px;background:rgba(0,0,0,.24)}
+.eface{background:none;border:0;padding:3px;border-radius:12px;cursor:pointer;min-height:44px}
+.eface .die b{font-size:20px}.eface .die b.w{font-size:13px}.eface .die i{font-size:13px}
+.mbtn{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.mbtn:disabled{opacity:.35;cursor:default}
+.card select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#1b0a0f;color:var(--ink);padding:0 10px}
+.more{background:rgba(0,0,0,.18);border-radius:14px;padding:6px 12px;margin:4px 0 0}
+.more summary{min-height:44px;display:flex;align-items:center}
+.more h3{margin:10px 0 8px;font-size:16px}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.preset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 10px}
+.preset span{color:var(--mute);flex:1 1 auto;white-space:nowrap}
+.lfoot{position:sticky;bottom:0;background:#2a0c14;padding:12px 0 18px;margin-top:12px;border-top:2px solid var(--line)}
+.lfoot .mbtns{margin-top:0}
+.emsg{color:var(--you)!important;font-weight:600}
+.form h4{grid-column:1/-1;margin:8px 0 0;color:var(--ink);font-size:16px}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<div class="modal" id="modal" hidden><div class="card" id="mcard" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const DEF={dice:5,faces:6,wNum:60,wMult:20,wAbil:20,mirror:true,mode:'hp',roundsToWin:2,raceTarget:150,hp:40,tie:'replay',order:'snake',first:'alternate',rerolls:2,rerollNew:true,useCustom:false,custom:null,customSkins:null,oppStd:false,doubleOn:true,maxDoubles:1,stake:20,timer:0,cpu:'normal',cpuDouble:70,cpuAccept:25,showOdds:false};
+const FIELDS=[
+ ['Dice'],
+ ['dice','Dice per random loadout','num',3,8],
+ ['faces','Faces per random die','sel',[[4,'4'],[6,'6'],[8,'8']]],
+ ['wNum','Number face weight','num',0,100],
+ ['wMult','Multiplier face weight','num',0,100],
+ ['wAbil','Ability face weight','num',0,100],
+ ['mirror','Mirror loadouts (same dice both sides)','bool'],
+ ['Winning'],
+ ['hp','Starting HP','num',5,500],
+ ['Turns'],
+ ['first','First player','sel',[['alternate','Alternates each round'],['player','Always you'],['cpu','Always CPU'],['random','Random']]],
+ ['rerolls','Rerolls per round','num',0,5],
+ ['rerollNew','Reroll always lands on a different face','bool'],
+ ['timer','Placement timer in seconds (0 = off)','num',0,15],
+ ['Stakes'],
+ ['doubleOn','Double enabled','bool'],
+ ['maxDoubles','Max doubles per match','num',1,3],
+ ['stake','Base stake (LP)','num',1,1000],
+ ['CPU'],
+ ['cpu','CPU difficulty','sel',[['easy','Easy'],['normal','Normal'],['hard','Hard']]],
+ ['cpuDouble','CPU offers ×2 at win chance (%)','num',50,95],
+ ['cpuAccept','CPU accepts ×2 at win chance (%)','num',5,50],
+ ['showOdds','Show your estimated win chance','bool'],
+ ['oppStd','Show opponent dice in standard style','bool']
+];
+let S=loadS();S.mode='hp';S.order='snake';
+function loadS(){try{return {...DEF,...JSON.parse(localStorage.getItem('rb-settings')||'{}')}}catch(e){return {...DEF}}}
+function saveS(){try{localStorage.setItem('rb-settings',JSON.stringify(S))}catch(e){}}
+let sessionLP=0;try{sessionLP=+localStorage.getItem('rb-lp')||0}catch(e){}
+
+const ABIL=['lock','steal','shield','snuff','reverse','swap','anchor','reroll'];
+const ABN={lock:'Lock',steal:'Steal',shield:'Shield',snuff:'Snuff',reverse:'Reverse',swap:'Swap',anchor:'Anchor',reroll:'Reroll'};
+const NAME={p:'You',c:'CPU'};   // names on screen, from this viewer's side
+const LN={p:'You',c:'CPU'};     // names written into the match log (online: real names, so both players read it the same)
+const isYou=n=>n==='You';
+const POS=s=>isYou(LN[s])?'your':LN[s]+"'s",WIN=s=>isYou(LN[s])?'You win':LN[s]+' wins',TAKE=s=>isYou(LN[s])?'You take':LN[s]+' takes',HAS=s=>isYou(LN[s])?'You have':LN[s]+' has';
+const uWIN=s=>isYou(NAME[s])?'You win':NAME[s]+' wins',uTAKE=s=>isYou(NAME[s])?'You take':NAME[s]+' takes',uPOS=s=>isYou(NAME[s])?'Your':NAME[s]+"'s";
+const VAL={mult2:3.5,total2:4,lock:3,steal:3,shield:2,snuff:2,reverse:2.5,swap:2.5,anchor:1.5,reroll:2};
+const oth=s=>s==='p'?'c':'p';
+const rint=n=>Math.floor(Math.random()*n);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rint(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const val=f=>f.t==='num'?f.v:VAL[f.t];
+const fname=f=>!f?'nothing':f.t==='num'?'+'+f.v:f.t==='mult2'?'×2 Next':f.t==='total2'?'×2 Total':ABN[f.t];
+
+function rndFace(){const tot=S.wNum+S.wMult+S.wAbil||1,r=Math.random()*tot;if(r<S.wNum)return {t:'num',v:1+rint(6)};if(r<S.wNum+S.wMult)return {t:Math.random()<.75?'mult2':'total2'};return {t:ABIL[rint(ABIL.length)]}}
+function makeLoadout(n=S.dice,f=S.faces){return Array.from({length:n},()=>Array.from({length:f},rndFace))}
+const ND=()=>G.load.p.length;
+
+let G=null,timers=[],clock=null,left=0;
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+const turn=()=>G.order[G.ti];
+const face=(s,d)=>G.load[s][d][G.rolled[s][d]];
+const laneFaces=s=>G.lane[s].map(d=>d==null?null:face(s,d));
+
+/* ---------- resolution ---------- */
+function resolve(A,B,first,lg){
+  const F={p:A.slice(),c:B.slice()},n=A.length,sc={p:0,c:0},pend={p:1,c:1},ord=[first,oth(first)],steps=[],perm={p:A.map((_,j)=>j),c:B.map((_,j)=>j)},anch={p:false,c:false},rr={p:0,c:0};let prot={p:false,c:false};
+  for(let i=0;i<n;i++){
+    const can={p:false,c:false},snuffed={p:false,c:false},stolen={p:false,c:false},np={p:false,c:false},out={p:null,c:null},ev=[];
+    const pr=o=>prot[o]||!!(F[o][i]&&F[o][i].t==='shield');
+    for(const s of ord){const f=F[s][i],o=oth(s);if(!f||f.t!=='lock'||can[s])continue;
+      if(pr(o)){if(lg){out[s]={x:'blocked',k:'bad'};ev.push(`${LN[s]}: Lock is blocked by Shield.`)}}
+      else{can[o]=true;if(lg){out[s]={x:'lock',k:'ab'};ev.push(`${LN[s]}: Lock cancels ${fname(F[o][i])}.`)}}}
+    const took={p:null,c:null},who=o=>POS(o);
+    for(const s of ord){const f=F[s][i],o=oth(s),g=F[o][i];if(!f||f.t!=='steal'||can[s]||stolen[s])continue;
+      if(g&&!can[o]&&!pr(o)){stolen[o]=true;took[s]=g;if(lg){out[s]={x:'steal',k:'ab'};ev.push(`${LN[s]}: Steal takes ${who(o)} ${fname(g)}${g.t==='lock'?', which already resolved':g.t==='steal'?', so it never fires':''}.`)}}
+      else if(lg){out[s]={x:pr(o)?'blocked':'fizzle',k:'bad'};ev.push(`${LN[s]}: Steal ${pr(o)?'is blocked by Shield':'finds nothing left to take'}.`)}}
+    const snuff=(s,g,own)=>{const o=oth(s);
+      if(pr(o)){if(lg){out[s]={x:'blocked',k:'bad'};ev.push(`${LN[s]}: Snuff is blocked by Shield.`)}return}
+      const hitFace=own&&g&&(g.t==='mult2'||g.t==='total2')&&!can[o]&&!stolen[o],hitPend=pend[o]>1;
+      if(hitFace)snuffed[o]=true;
+      if(lg){if(own)out[s]={x:hitFace||hitPend?'snuff':'fizzle',k:hitFace||hitPend?'ab':'bad'};
+        ev.push(hitFace&&hitPend?`${LN[s]}: Snuff clears ${who(o)} pending ×2 and cancels ${who(o)} ${fname(g)}.`:hitFace?`${LN[s]}: Snuff cancels ${who(o)} ${fname(g)}.`:hitPend?`${LN[s]}: Snuff clears ${who(o)} pending ×2.`:`${LN[s]}: Snuff finds no multiplier.`)}
+      pend[o]=1};
+    const bonus=(s,own)=>{rr[s]++;if(lg){if(own)out[s]={x:'+1 reroll',k:'ab'};ev.push(`${LN[s]}: +1 reroll next round.`)}};
+    const shield=(s,own)=>{np[s]=true;if(lg){if(own)out[s]={x:'shield',k:'ab'};ev.push(`${LN[s]}: Shield protects slot ${i+2}.`)}};
+    const anchor=(s,own)=>{anch[s]=true;if(lg){if(own)out[s]={x:'anchor',k:'ab'};ev.push(`${LN[s]}: Anchor fixes ${POS(s)} remaining dice in place.`)}};
+    for(const s of ord){const f=F[s][i],o=oth(s);
+      if(f&&!can[s]&&!stolen[s]){if(f.t==='snuff')snuff(s,F[o][i],true);else if(f.t==='shield')shield(s,true);else if(f.t==='anchor')anchor(s,true);else if(f.t==='reroll')bonus(s,true)}
+      const t=took[s];if(t){if(t.t==='snuff')snuff(s,null,false);else if(t.t==='shield')shield(s,false);else if(t.t==='anchor')anchor(s,false);else if(t.t==='reroll')bonus(s,false)}}
+    // order faces: Reverse flips the opponent's unresolved slots, Swap trades their next two. Anchor stops both; a shielded slot stays put.
+    const reorder=(s,kind,own)=>{const o=oth(s),nm=kind==='reverse'?'Reverse':'Swap';
+      if(anch[o]){if(lg){if(own)out[s]={x:'anchored',k:'bad'};ev.push(`${LN[s]}: ${nm} fails, ${who(o)} dice are anchored.`)}return}
+      let idx=[];for(let j=i+1;j<n;j++)if(!(j===i+1&&np[o]))idx.push(j);
+      if(kind==='swap')idx=idx.slice(0,2);
+      if(idx.length<2){if(lg){if(own)out[s]={x:'fizzle',k:'bad'};ev.push(`${LN[s]}: ${nm} has nothing left to move.`)}return}
+      const fv=idx.map(j=>F[o][j]),pv=idx.map(j=>perm[o][j]);fv.reverse();pv.reverse();
+      idx.forEach((j,k)=>{F[o][j]=fv[k];perm[o][j]=pv[k]});
+      if(lg){if(own)out[s]={x:kind,k:'ab'};ev.push(kind==='reverse'?`${LN[s]}: Reverse flips ${who(o)} slots ${idx[0]+1} to ${idx[idx.length-1]+1}.`:`${LN[s]}: Swap trades ${who(o)} slots ${idx[0]+1} and ${idx[1]+1}.`)}};
+    for(const s of ord){const f=F[s][i];
+      if(f&&!can[s]&&!stolen[s]&&(f.t==='reverse'||f.t==='swap'))reorder(s,f.t,true);
+      const t=took[s];if(t&&(t.t==='reverse'||t.t==='swap'))reorder(s,t.t,false)}
+    const score=(s,f,tk)=>{const pre=tk?'stolen ':'';
+      if(f.t==='num'){const v=f.v*pend[s];sc[s]+=v;if(lg){out[s]={x:(tk?'stole ':'')+'+'+v,k:'good'};ev.push(`${LN[s]}: ${tk?'stolen ':''}${f.v}${pend[s]>1?' ×'+pend[s]:''} = ${v}.`)}pend[s]=1}
+      else if(f.t==='mult2'){const had=pend[s]>1;pend[s]=2;if(lg){out[s]=had?{x:'no stack',k:'bad'}:{x:(tk?'stole ':'')+'next ×2',k:'mult'};ev.push(had?`${LN[s]}: ${pre}×2 Next is wasted, one is already pending.`:`${LN[s]}: ${pre}×2 Next, next number ×2.`)}}
+      else if(f.t==='total2'){const b=sc[s];sc[s]*=2;if(lg){out[s]={x:(tk?'stole ':'')+'total ×2',k:'mult'};ev.push(`${LN[s]}: ${pre}×2 Total, ${b} doubled to ${sc[s]}.`)}}};
+    for(const s of ord){const f=F[s][i];if(!f)continue;
+      if(can[s]){if(lg)out[s]={x:'locked',k:'bad'};continue}
+      if(snuffed[s]){if(lg)out[s]={x:'snuffed',k:'bad'};continue}
+      if(stolen[s]){if(lg)out[s]={x:'stolen',k:'bad'};continue}
+      score(s,f,false);
+      if(took[s])score(s,took[s],true)}
+    prot=np;
+    if(lg)steps.push({out,sc:{...sc},ev,perm:{p:perm.p.slice(),c:perm.c.slice()}});
+  }
+  return {p:sc.p,c:sc.c,steps,rr};
+}
+
+function applyRound(st,sp,scc){
+  const w=sp>scc?'p':scc>sp?'c':null;
+  if(S.mode==='rounds'){if(w)st.wins[w]++;else if(S.tie==='both'){st.wins.p++;st.wins.c++}
+    const pw=st.wins.p>=S.roundsToWin,cw=st.wins.c>=S.roundsToWin;
+    if(pw&&cw)return st.wins.p>st.wins.c?'p':st.wins.c>st.wins.p?'c':null;return pw?'p':cw?'c':null}
+  if(S.mode==='race'){if(w||S.tie!=='replay'){st.total.p+=sp;st.total.c+=scc}
+    const pw=st.total.p>=S.raceTarget,cw=st.total.c>=S.raceTarget;
+    if(pw&&cw)return st.total.p>st.total.c?'p':st.total.c>st.total.p?'c':null;return pw?'p':cw?'c':null}
+  if(w)st.hp[oth(w)]=Math.max(0,st.hp[oth(w)]-Math.abs(sp-scc));
+  return st.hp.p<=0?'c':st.hp.c<=0?'p':null;
+}
+
+/* ---------- simulation for the CPU ---------- */
+function fillLane(s,extra){
+  const lane=G.lane[s].slice();if(extra)lane[extra.s]=extra.d;
+  const free=[],dice=[];lane.forEach((v,i)=>{if(v==null)free.push(i)});
+  G.placed[s].forEach((v,i)=>{if(!v&&!(extra&&extra.d===i))dice.push(i)});
+  shuffle(dice);free.forEach((sl,k)=>lane[sl]=dice[k]);
+  return lane.map(d=>d==null?null:face(s,d));
+}
+function randLane(s){return shuffle(G.load[s].map(die=>die[rint(die.length)]))}
+function estimateMatch(side,N=300){
+  let w=0;
+  for(let k=0;k<N;k++){
+    const st={wins:{...G.wins},total:{...G.total},hp:{...G.hp}};let win=null;
+    if(G.phase==='place'||G.phase==='offer'){const r=resolve(fillLane('p'),fillLane('c'),G.first,false);win=applyRound(st,r.p,r.c)}
+    let rd=G.round,guard=0;
+    while(!win&&guard++<40){rd++;const r=resolve(randLane('p'),randLane('c'),rd%2?'p':'c',false);win=applyRound(st,r.p,r.c)}
+    if(win===side)w++;else if(!win)w+=.5;
+  }
+  return w/N;
+}
+function objective(r){const d=r.c-r.p;return S.mode==='rounds'?(d>0?1:d<0?0:.5)+d*.002:d}
+function cpuChoose(){
+  const ds=[],ss=[];G.placed.c.forEach((v,i)=>{if(!v)ds.push(i)});G.lane.c.forEach((v,i)=>{if(v==null)ss.push(i)});
+  if(S.cpu==='easy')return [ds[rint(ds.length)],ss[rint(ss.length)]];
+  const N=S.cpu==='hard'?160:40;let best=[ds[0],ss[0]],bv=-Infinity;
+  for(const d of ds)for(const s of ss){let t=0;for(let k=0;k<N;k++)t+=objective(resolve(fillLane('p'),fillLane('c',{d,s}),G.first,false));const v=t/N+Math.random()*1e-6;if(v>bv){bv=v;best=[d,s]}}
+  return best;
+}
+function pickReroll(){
+  let best=null,gap=S.cpu==='hard'?1.2:2;
+  G.placed.c.forEach((pl,d)=>{if(pl)return;const die=G.load.c[d],cur=face('c',d),pool=S.rerollNew?die.filter(f=>fname(f)!==fname(cur)):die;if(!pool.length)return;const avg=pool.reduce((a,f)=>a+val(f),0)/pool.length;const g=avg-val(cur);if(g>gap){gap=g;best=d}});
+  return best;
+}
+
+/* ---------- flow ---------- */
+function log(m,cls=''){G.log.push({m,cls});if(G.log.length>300)G.log.shift()}
+function newMatch(){
+  clearTimers();stopClock();stopAnim();closeModal();
+  const p=S.useCustom&&Array.isArray(S.custom)&&S.custom.length>=3?clone(S.custom):makeLoadout();
+  const ps=S.useCustom&&Array.isArray(S.customSkins)?p.map((_,i)=>S.customSkins[i]||'classic'):rndSkins(p.length);
+  const opp=ONLINE&&ONLINE.role==='host'?guestLoadout(p.length):null;
+  G={skin:{p:ps,c:opp?opp.skins:S.mirror?ps.slice():rndSkins(p.length)},load:{p,c:opp?opp.load:S.mirror?clone(p):makeLoadout(p.length)},round:0,wins:{p:0,c:0},total:{p:0,c:0},hp:{p:S.hp,c:S.hp},rerolls:{p:S.rerolls,c:S.rerolls},mult:1,doublesUsed:0,cube:null,phase:'place',log:[],sel:null,odds:null,res:null,step:-1,tf:{}};
+  log(`New match. Base stake ${S.stake} LP.`,'head');startRound();
+}
+function pickFirst(){return S.first==='player'?'p':S.first==='cpu'?'c':S.first==='random'?(Math.random()<.5?'p':'c'):(G.round%2===1?'p':'c')}
+function buildOrder(f){const s=oth(f),a=[];for(let k=0;k<2*ND();k++)a.push(k===0?f:(Math.floor((k-1)/2)%2===0?s:f));return a}
+function startRound(){
+  G.round++;const bx=G.bonusRR||{p:0,c:0};G.rerolls={p:S.rerolls+bx.p,c:S.rerolls+bx.c};G.bonusRR=null;
+  for(const q of ['p','c'])if(bx[q])log(`${HAS(q)} ${bx[q]} bonus reroll${bx[q]>1?'s':''} this round.`,q);
+  G.rolled={p:G.load.p.map(d=>rint(d.length)),c:G.load.c.map(d=>rint(d.length))};
+  G.lane={p:Array(ND()).fill(null),c:Array(ND()).fill(null)};
+  G.placed={p:Array(ND()).fill(false),c:Array(ND()).fill(false)};
+  G.first=pickFirst();G.order=buildOrder(G.first);G.ti=0;G.res=null;G.step=-1;G.phase='ready';G.sel=null;G.lastRound=null;G.tf={};
+  log(`Round ${G.round}: ${LN[G.first]} ${isYou(LN[G.first])?'place':'places'} first.`,'head');
+  render();
+}
+function rollAll(){
+  G.phase='rolling';render();
+  const list=[];for(let d=0;d<ND();d++){list.push(['p',d]);list.push(['c',d])}
+  animateDice(list,1700,()=>{
+    for(const q of ['p','c'])log(`${LN[q]} rolled ${G.rolled[q].map((_,d)=>fname(face(q,d))).join(', ')}.`,q);
+    G.phase='place';nextTurn();
+  });
+}
+let anim=null;
+function stopAnim(){if(anim){anim.ts.forEach(clearTimeout);anim=null}}
+function animateDice(list,dur,done){
+  stopAnim();
+  const n=list.length,ts=[];anim={ts};
+  list.forEach(([s,d],i)=>{
+    const e=document.getElementById(`td-${s}-${d}`);if(!e)return;
+    const t=n===1?dur:dur*.55+i*(dur*.45/(n-1)),die=G.load[s][d];
+    const faces=[face(s,d)];for(let k=1;k<6;k++)faces.push(die[rint(die.length)]);
+    const old=e.querySelector('.die,.cube3'),h=(old?old.offsetWidth:60)/2;
+    e.classList.remove('land');
+    const rx=-(360*(2+rint(2))+rint(360)),ry=360*(1+rint(2))+rint(360),rz=rint(180)-90;
+    old.outerHTML=`<span class="cube3" style="--t:${t}ms"><span class="cb" style="--h:${h}px;transform:translateZ(${-h}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)">${faces.map(x=>dieHTML(x,skinOf(s,d),1)).join('')}</span></span>`;
+    const cb=e.querySelector('.cb');cb.getBoundingClientRect();
+    cb.style.transition=`transform ${t}ms cubic-bezier(.2,.65,.25,1)`;cb.style.transform=`translateZ(${-h}px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)`;
+    ts.push(setTimeout(()=>{const c=e.querySelector('.cube3');if(c)c.outerHTML=dieHTML(face(s,d),skinOf(s,d));e.classList.add('land')},t+20));
+  });
+  ts.push(setTimeout(()=>{anim=null;done&&done()},dur+340));
+}
+function nextTurn(){
+  stopClock();
+  while(G.ti<G.order.length&&!G.placed[G.order[G.ti]].includes(false))G.ti++;
+  if(G.ti>=G.order.length){startResolve();return}
+  G.tf={rerolled:false,doubled:false};G.sel=null;
+  if(S.showOdds&&!ONLINE)G.odds=estimateMatch('p');
+  render();
+  if(ONLINE)return;
+  if(turn()==='c')later(cpuTurn,650);else startClock();
+}
+function place(s,d,slot){
+  G.lane[s][slot]=d;G.placed[s][d]=true;
+  log(`${LN[s]}: ${fname(face(s,d))} (D${d+1}) to slot ${slot+1}.`,s);
+  G.ti++;nextTurn();
+}
+function reroll(s,d){
+  const b=fname(face(s,d));G.rolled[s][d]=rerollIdx(s,d);G.rerolls[s]--;
+  log(`${LN[s]}: rerolled D${d+1}, ${b} became ${fname(face(s,d))}.`,s);
+}
+function rerollIdx(s,d){
+  const die=G.load[s][d],cur=fname(face(s,d));
+  if(!S.rerollNew)return rint(die.length);
+  let opts=die.map((f,i)=>i).filter(i=>fname(die[i])!==cur);
+  if(!opts.length)opts=die.map((f,i)=>i).filter(i=>i!==G.rolled[s][d]);
+  return opts.length?opts[rint(opts.length)]:G.rolled[s][d];
+}
+function canOffer(s){return S.doubleOn&&G.phase==='place'&&turn()===s&&!G.tf.doubled&&G.doublesUsed<S.maxDoubles&&(G.cube==null||G.cube===s)}
+function offer(s){
+  G.tf.doubled=true;
+  log(`${LN[s]}: offers ×2 (${S.stake*G.mult} to ${S.stake*G.mult*2} LP).`,s);
+  if(s==='p'&&ONLINE){G.phase='offer';G.offerBy='p';render();return}
+  if(s==='p'){const pr=S.cpu==='easy'?1:estimateMatch('c');if(pr*100>=S.cpuAccept)accept('c');else{fold('c');return}render()}
+  else{stopClock();G.phase='offer';G.offerBy='c';render();showOffer()}
+}
+function accept(w){G.mult*=2;G.doublesUsed++;G.cube=w;log(`${LN[w]}: accepted. Stakes are now ${S.stake*G.mult} LP.`,w)}
+function fold(w){log(`${LN[w]}: folded.`,w);endMatch(oth(w),'fold')}
+function cpuTurn(){
+  if(ONLINE||!G||G.phase!=='place'||turn()!=='c')return;
+  if(S.cpu!=='easy'&&canOffer('c')){if(estimateMatch('c')*100>=S.cpuDouble){offer('c');return}G.tf.doubled=true}
+  if(S.cpu!=='easy'&&G.rerolls.c>0){const d=pickReroll();if(d!=null){reroll('c',d);render();animateDice([['c',d]],900,()=>later(cpuTurn,250));return}}
+  const [d,sl]=cpuChoose();place('c',d,sl);
+}
+function startClock(){
+  if(!S.timer)return;left=S.timer;
+  clock=setInterval(()=>{left--;const el=$('#clock');if(el)el.textContent=left+'s';if(left<=0){stopClock();autoPlace()}},1000);
+}
+function stopClock(){if(clock){clearInterval(clock);clock=null}}
+function autoPlace(){
+  if(G.phase!=='place'||turn()!=='p')return;
+  const ds=[],ss=[];G.placed.p.forEach((v,i)=>{if(!v)ds.push(i)});G.lane.p.forEach((v,i)=>{if(v==null)ss.push(i)});
+  log('Time ran out, so a die was placed for you.','p');
+  place('p',G.sel!=null?G.sel:ds[rint(ds.length)],ss[rint(ss.length)]);
+}
+function startResolve(){
+  stopClock();G.phase='resolve';G.sel=null;
+  G.res=resolve(laneFaces('p'),laneFaces('c'),G.first,true);G.step=-1;
+  log('Lanes resolve.','head');render();later(stepRes,500);
+}
+function stepRes(){
+  if(G.phase!=='resolve')return;
+  G.step++;G.res.steps[G.step].ev.forEach(e=>log(e));render();
+  if(G.step<G.res.steps.length-1)later(stepRes,800);else later(finishRound,700);
+}
+function skipRes(){
+  clearTimers();
+  while(G.step<G.res.steps.length-1){G.step++;G.res.steps[G.step].ev.forEach(e=>log(e))}
+  finishRound();
+}
+function finishRound(){
+  if(G.phase!=='resolve')return;
+  const {p,c}=G.res,rw=p>c?'p':c>p?'c':null,w=applyRound(G,p,c);
+  G.lastRound={p,c,rw};G.bonusRR=G.res.rr||{p:0,c:0};
+  log(rw?`${WIN(rw)} round ${G.round}, ${Math.max(p,c)} to ${Math.min(p,c)}.`:`Round ${G.round} is a tie at ${p}.`,'head');
+  if(S.mode==='hp'&&rw)log(`${TAKE(oth(rw))} ${Math.abs(p-c)} damage.`);
+  if(w){endMatch(w,'score');return}
+  G.phase='roundEnd';render();
+}
+function endMatch(w,why){
+  clearTimers();stopClock();G.phase='over';
+  const d=(w==='p'?1:-1)*S.stake*G.mult;sessionLP+=d;try{localStorage.setItem('rb-lp',sessionLP)}catch(e){}
+  G.result={w,why,d};
+  log(`${WIN(w)} the match${why==='fold'?' by fold':''}: ${d>0?'+':''}${d} LP.`,'head');
+  render();showOver();
+}
+
+
+/* ---------- dice skins: shaders modeled on real resin, metal and gemstone dice ---------- */
+// [id, name, tier, animated on hover]
+const SKINS=[['classic','Classic','Common',0],['swirl','Swirl resin','Common',0],['metal','Forged metal','Rare',0],['galaxy','Galaxy glitter','Epic',1],['gem','Gemstone','Epic',1],['ember','Ember core','Legendary',1]];
+const SKD=Object.fromEntries(SKINS.map(([k,n,t,a],i)=>[k,{i,n,t,a}]));
+const LEG={resin:'swirl',molten:'ember',holo:'gem',nebula:'galaxy'};
+const SKF=32,SKA=128,SKS1=192,SKFALL={swirl:'h',metal:'d',gem:'l',galaxy:'l',ember:'l'};
+const ICON={lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',steal:'<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.2-3.8a1.5 1.5 0 0 1 2.5-1.6L7 15"/>',shield:'<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/>',snuff:'<path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/><path d="M4 4l16 16"/>',reverse:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',swap:'<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="M17 12l4 4-4 4"/><path d="M21 16H7"/>',reroll:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><path d="M12 9v6M9 12h6"/>',anchor:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14"/><path d="M8 11h8"/><path d="M5 13a7 7 0 0 0 14 0"/>'};
+const icon=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
+const FS=`precision highp float;
+uniform float uPhase,uSeed,uSize,uLit;uniform int uSkin;
+vec2 gdir(vec2 p){p=mod(p,289.);float x=mod((34.*p.x+1.)*p.x,289.)+p.y;x=mod((34.*x+1.)*x,289.);x=fract(x/41.)*2.-1.;return normalize(vec2(x-floor(x+.5),abs(x)-.5));}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);float a=dot(gdir(i),f),b=dot(gdir(i+vec2(0.,1.)),f-vec2(0.,1.)),c=dot(gdir(i+vec2(1.,0.)),f-vec2(1.,0.)),d=dot(gdir(i+1.),f-1.);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(a,b,f.y),mix(c,d,f.y),f.x)+.5;}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*gn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s/.97;}
+float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec3 vor2(vec2 x){vec2 g=floor(x),f=fract(x);float d1=8.,d2=8.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 b=vec2(float(i),float(j)),o=vec2(h1(g+b),h1(g+b+17.3)),r=b+o-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=h1(g+b+5.1);}else if(d<d2)d2=d;}return vec3(sqrt(d1),sqrt(d2),id);}
+void main(){vec2 uv=gl_FragCoord.xy/uSize;float ph=uPhase,A=ph*6.2831853;vec2 cs=vec2(cos(A)-1.,sin(A));int pal=int(mod(uSeed+.5,3.));
+vec2 so=vec2(uSeed*3.17,uSeed*1.93),p=(uv-.5)+so,c=uv-.5;float m=max(abs(c.x),abs(c.y))*2.,tilt=pow(m,7.)*.9;vec3 n=normalize(vec3(c*2.*tilt,1.));
+vec3 Ld=normalize(vec3(-.5,.6,.75)),H=normalize(Ld+vec3(0.,0.,1.));float dif=max(dot(n,Ld),0.),spc=max(dot(n,H),0.),rim=1.-n.z;float bx0=0.;vec2 bq=abs(uv-vec2(.33,.8))-vec2(.13,.035);float bd=length(max(bq,0.))+min(max(bq.x,bq.y),0.),box=smoothstep(.07,-.02,bd)*.38;
+if(uLit<.5){dif=.76;spc=0.;rim=0.;box=0.;tilt=0.;n=vec3(0.,0.,1.);}
+vec3 col=vec3(.5);
+if(uSkin==1){vec3 c1=vec3(.04,.33,.38),c2=vec3(.94,.42,.52),c3=vec3(.97,.92,.85);if(pal==1){c1=vec3(.55,.04,.1);c2=vec3(.1,.22,.62);c3=vec3(.95,.95,.97);}else if(pal==2){c1=vec3(.3,.12,.5);c2=vec3(.36,.82,.68);c3=vec3(.95,.92,.98);}
+ vec2 q=p*1.1;float w=fbm(q+fbm(q*1.2+3.1)*1.4),t1=smoothstep(-.25,.25,sin(w*9.+q.y*1.2)),t3=smoothstep(.6,.66,fbm(q*.9+w*.7+7.));
+ col=mix(mix(c1,c2,t1),c3,t3*.9)+.035*sin(w*30.);
+ vec2 pr=vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8);vec3 v=vor2(pr*vec2(11.,26.));float fl=step(.9,v.z)*smoothstep(.36,.2,v.x+.2*gn(p*60.));col=mix(col,vec3(1.,.8,.42)*(.7+.6*h1(vec2(v.z*91.,1.))),fl*.95);
+ col*=.62+.5*dif;col+=box*.45+pow(spc,60.)*.6+rim*.15;}
+else if(uSkin==2){vec3 bs=vec3(1.,.77,.34);if(pal==1)bs=vec3(.86,.88,.92);else if(pal==2)bs=vec3(.93,.55,.38);
+ float br=gn(vec2(p.x*2.,p.y*220.))*.5+gn(vec2(p.x*5.,p.y*480.))*.5,e=uv.y+n.y*.9+(br-.5)*.03,env=mix(.3,.72,smoothstep(.5,.68,e))+.18*smoothstep(.72,1.,e)+.1*smoothstep(.35,.05,e);if(uLit<.5)env=.48;
+ col=bs*(.22+env*1.15)*(.9+.2*br);col+=pow(spc,120.)*.9;float bev=smoothstep(.8,.98,m)*uLit;col+=bev*bs*clamp(dot(normalize(c+1e-4),vec2(-.6,.75)),0.,1.)*.8;col*=1.-bev*clamp(dot(normalize(c+1e-4),vec2(.6,-.75)),0.,1.)*.55;
+ }
+else if(uSkin==3){vec3 c1=vec3(.12,.03,.3),c2=vec3(.15,.45,.95);if(pal==1){c1=vec3(.02,.2,.17);c2=vec3(.1,.85,.8);}else if(pal==2){c1=vec3(.33,.02,.22);c2=vec3(1.,.45,.25);}
+ float g=uv.x*.55+uv.y*.45+(fbm(p*2.)-.5)*.6,nb=fbm(p*2.5+fbm(p*3.)*1.2);col=mix(c1,c2,smoothstep(.15,.95,g))*(.35+nb*.9)*(.4+.35*smoothstep(.3,.8,nb));
+ vec3 v=vor2(p*38.),v2=vor2(p*70.+3.);float g1=smoothstep(.22,0.,v.x)*step(.45,v.z)*(.65+.35*sin(v.z*60.+A*2.)),g2=smoothstep(.18,0.,v2.x)*step(.55,v2.z)*(.6+.4*sin(v2.z*80.-A*3.));
+ col+=mix(vec3(1.),c2*1.4+.2,.5)*(g1*1.1+g2*.7);col*=.75+.35*dif;col+=box*.4+pow(spc,80.)*.6+rim*.25*c2;}
+else if(uSkin==4){vec3 dp=vec3(.22,.05,.38),lt=vec3(.78,.55,.95);if(pal==1){dp=vec3(.5,.17,.27);lt=vec3(1.,.8,.86);}else if(pal==2){dp=vec3(.02,.22,.13);lt=vec3(.45,.95,.7);}
+ vec3 v=vor2(p*2.4+fbm(p*1.6)*.5);float ef=1.-smoothstep(0.,.035,v.y-v.x),cl=fbm(p*2.2+5.),vn=pow(1.-abs(fbm(p*1.8+11.)*2.-1.),40.),dpth=1.-length(c)*1.25;
+ col=mix(dp,lt,clamp(v.z*.3+cl*.5+dpth*.45-.2,0.,1.));col=mix(col,vec3(.97,.95,1.),vn*.35+smoothstep(.62,.85,cl)*.3);col+=lt*ef*.1;col*=(.55+.5*dif)*(.75+.35*dpth);
+ float sw=-.7+ph*2.8,bd=smoothstep(.12,0.,abs((uv.x+uv.y)*.5-sw));col+=bd*(.35+ef*.8)*vec3(1.,.97,1.);col+=box*.5+pow(spc,90.)*.7+rim*.2;}
+else if(uSkin==5){vec3 lo=vec3(1.,.42,.06),hi=vec3(1.,.86,.42);if(pal==1){lo=vec3(.1,.45,1.);hi=vec3(.6,.95,1.);}else if(pal==2){lo=vec3(.25,.85,.12);hi=vec3(.82,1.,.5);}
+ float f=fbm(p*2.+cs*.06),g2=fbm(p*2.2+f*.9+cs*.04),ab=abs(g2-.5),cr=1.-smoothstep(0.,.035,ab),cr2=(1.-smoothstep(0.,.13,ab))*.35,core=smoothstep(.5,0.,length(c))*.3,pu=1.+.3*sin(A*2.+f*8.)*smoothstep(0.,.04,ph)*smoothstep(1.,.96,ph);
+ float heat=(cr+cr2)*(.6+core)+core*.35;col=vec3(.03,.028,.035)+vec3(.035)*fbm(p*9.)+mix(lo,hi,clamp(heat,0.,1.))*heat*1.25*pu;
+ col*=.85+.3*dif;col+=box*.35+pow(spc,90.)*.7+rim*.12;}
+gl_FragColor=vec4(clamp(col,0.,1.),1.);}`;
+let skGL=null,skOK=true;const skDone={},skStyle=document.createElement('style');document.head.appendChild(skStyle);
+function skInit(){
+  const c=document.createElement('canvas');c.width=c.height=SKS1;const gl=c.getContext('webgl',{preserveDrawingBuffer:true,antialias:false});if(!gl)throw 0;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw 0;gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  skGL={c,gl,u:n=>gl.getUniformLocation(pr,n)};
+}
+const lin=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4};
+function skGen(k,v,un){
+  const key=k+'-'+v+(un?'-u':''),def=SKD[k],anim=def.a&&!un;
+  try{
+    if(!skGL)skInit();const {c,gl,u}=skGL;const sz=anim?SKA:SKS1,nf=anim?SKF:1;
+    gl.viewport(0,0,sz,sz);gl.uniform1i(u('uSkin'),def.i);gl.uniform1f(u('uSeed'),v);gl.uniform1f(u('uSize'),sz);gl.uniform1f(u('uLit'),un?0:1);
+    const st=document.createElement('canvas');st.width=sz*nf;st.height=sz;const x=st.getContext('2d',{willReadFrequently:true});
+    for(let f=0;f<nf;f++){gl.uniform1f(u('uPhase'),f/nf);gl.drawArrays(gl.TRIANGLES,0,3);x.drawImage(c,0,c.height-sz,sz,sz,f*sz,0,sz,sz)}
+    // pick the ink automatically: how often dark vs light ink fails 3:1 contrast behind the symbol
+    let fd=0,fl=0,cnt=0;const Ld=.0072,Ll=.92,a=Math.round(sz*.28),w=sz-2*a;
+    for(let f=0;f<nf;f+=4){const px=x.getImageData(f*sz+a,a,w,w).data;for(let i=0;i<px.length;i+=4*7){const L=.2126*lin(px[i])+.7152*lin(px[i+1])+.0722*lin(px[i+2]);cnt++;if((L+.05)/(Ld+.05)<3)fd++;if((Ll+.05)/(L+.05)<3)fl++}}
+    const ink=fd<=fl?(fd/cnt>.15?'h':'d'):(fl/cnt>.15?'h':'l');
+    skStyle.textContent+=`.sk-${key}{--skin:url(${st.toDataURL('image/jpeg',.88)})}`;
+    skDone[key]={ink};
+  }catch(e){skOK=false;skDone[key]=null}
+}
+const normSkin=k=>LEG[k]||k;
+function skCls(k,v,un){k=normSkin(k);const key=k+'-'+v+(un?'-u':'');if(!(key in skDone))skGen(k,v,un);const r=skDone[key],an=SKD[k].a&&!un?' anim':'';
+  // the 3D (unlit) version keeps the ink picked for the lit skin, so a die reads the same in both views
+  const ink=un?((skDone[k+'-'+v]||(skGen(k,v),skDone[k+'-'+v])||{}).ink||SKFALL[k]):r&&r.ink;
+  return (r?`sk sk-${key} ink-${ink}`:`sk skf-${k} ink-${SKFALL[k]}`)+an+(un?` l3 g-${k}`:'')}
+function rndSkins(n){return Array.from({length:n},()=>{const r=Math.random();return r<.2?'classic':r<.5?'swirl':r<.72?'metal':r<.84?'galaxy':r<.94?'gem':'ember'})}
+function skinOf(s,d){if(s==='c'&&S.oppStd)return null;let k=G&&G.skin&&G.skin[s]&&G.skin[s][d];k=k&&normSkin(k);return k&&k!=='classic'&&SKD[k]?{k,v:d%3}:null}
+
+
+/* ---------- live lighting for 3D dice: one light, each face shaded by where it points ---------- */
+const LT=(()=>{const v=[-.5,-.6,.75],l=Math.hypot(...v);return v.map(x=>x/l)})(),HV=(()=>{const v=[LT[0],LT[1],LT[2]+1],l=Math.hypot(...v);return v.map(x=>x/l)})();
+const GLOSS={classic:[24,.2,30],swirl:[60,.75,22],metal:[14,.7,40],galaxy:[70,.7,18],gem:[70,.8,20],ember:[50,.45,18]};
+function lightFace(el){
+  let m=new DOMMatrix(getComputedStyle(el.parentElement.classList.contains('c3f')?el.parentElement:el).transform);
+  const cube=el.closest('.c3,.cb');if(cube)m=new DOMMatrix(getComputedStyle(cube).transform).multiply(m);
+  const o=m.transformPoint(new DOMPoint(0,0,0)),pz=m.transformPoint(new DOMPoint(0,0,1)),px=m.transformPoint(new DOMPoint(1,0,0)),py=m.transformPoint(new DOMPoint(0,1,0));
+  const nv=[pz.x-o.x,pz.y-o.y,pz.z-o.z],nl=Math.hypot(...nv)||1,n=nv.map(x=>x/nl),tx=[px.x-o.x,px.y-o.y,px.z-o.z],ty=[py.x-o.x,py.y-o.y,py.z-o.z];
+  const tl=Math.hypot(...tx)||1,bl=Math.hypot(...ty)||1,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const g=GLOSS[(el.className.match(/g-(\w+)/)||[])[1]]||GLOSS.classic,dif=Math.max(dot(n,LT),0),nh=Math.max(dot(n,HV),0),spec=Math.pow(nh,g[0]);
+  const hx=50+dot(HV,tx)/tl*95,hy=50+dot(HV,ty)/bl*95;
+  el.style.setProperty('--dk',Math.min(.62,Math.max(0,.78-dif*.95)).toFixed(3));
+  el.style.setProperty('--hs',(Math.min(1,spec*1.4+Math.pow(nh,6)*.12)*g[1]).toFixed(3));
+  el.style.setProperty('--hr',g[2]+'%');el.style.setProperty('--hx',hx.toFixed(1)+'%');el.style.setProperty('--hy',hy.toFixed(1)+'%');
+  if(el.classList.contains('g-metal')){el.style.setProperty('--mb',(50-n[1]*140+n[0]*30).toFixed(1)+'%');el.style.setProperty('--ms',(.25+.45*Math.max(0,n[2])).toFixed(3))}
+}
+(function lightLoop(){try{document.querySelectorAll('.die.l3').forEach(lightFace)}catch(e){}requestAnimationFrame(lightLoop)})();
+
+/* ---------- rendering ---------- */
+function dieHTML(f,sk,d3){
+  if(sk&&sk.k&&sk.k!=='classic'){
+    const t=f.t,inner=t==='blank'?'<b>?</b>':t==='num'?`<b>${f.v}</b>`:t==='mult2'?'<b>×2</b><i>next</i>':t==='total2'?'<b>×2</b><i>total</i>':`${icon(t)}<i>${ABN[t]}</i>`;
+    return `<span class="die ${skCls(sk.k,sk.v,d3)}">${inner}</span>`;
+  }
+  const inner=f.t==='blank'?'<b>?</b>':f.t==='num'?`<b>${f.v}</b>`:f.t==='mult2'?'<b>×2</b><i>next</i>':f.t==='total2'?'<b>×2</b><i>total</i>':`<b class="w">${ABN[f.t]}</b>`;
+  return `<span class="die f-${f.t}${d3?' l3 g-classic':''}">${inner}</span>`;
+}
+function whoHTML(s){
+  let m='';
+  if(S.mode==='rounds')m=`<span class="dots">${Array.from({length:S.roundsToWin},(_,i)=>`<i class="${i<G.wins[s]?'on':''}"></i>`).join('')}</span> <span class="m">${G.wins[s]} of ${S.roundsToWin} rounds</span>`;
+  else if(S.mode==='race')m=`<span class="m">${G.total[s]} / ${S.raceTarget} points</span><div class="bar"><b style="width:${Math.min(100,G.total[s]/S.raceTarget*100)}%"></b></div>`;
+  else m=`<span class="m">${G.hp[s]} / ${S.hp} HP</span><div class="bar"><b style="width:${G.hp[s]/S.hp*100}%"></b></div>`;
+  return `<h2>${NAME[s]}</h2><div>${m}</div><div class="m">Rerolls left: ${G.rerolls[s]}</div>`;
+}
+function render(){
+  if(!G)return;
+  $('#lp').textContent=`Session ${sessionLP>0?'+':''}${sessionLP} LP`;
+  $('#sc-c').innerHTML=whoHTML('c');$('#sc-p').innerHTML=whoHTML('p');
+  const cube=!S.doubleOn?'Double off':G.doublesUsed>=S.maxDoubles?'×2 used':G.cube?`Only ${G.cube==='p'?'you':NAME.c} can redouble`:'Either side can offer ×2';
+  $('#mid').innerHTML=`<strong>Round ${G.round}</strong><span class="stake">${S.stake*G.mult} LP</span><div>${cube}</div>`;
+  const myTurn=G.phase==='place'&&turn()==='p';
+  for(const s of ['p','c']){
+    const pre=G.phase==='ready'||G.phase==='rolling';
+    $('#tray-'+s).innerHTML=G.load[s].map((_,d)=>{
+      if(G.placed[s][d])return '';
+      const f=pre?{t:'blank'}:face(s,d);
+      if(s==='c')return `<div class="tdie cpu" id="td-c-${d}">${dieHTML(f,skinOf(s,d))}<span>D${d+1}</span></div>`;
+      return `<button class="tdie ${G.sel===d?'sel':''}" id="td-p-${d}" data-die="${d}" ${myTurn?'':'disabled'} aria-label="D${d+1}: ${pre?'not rolled':fname(f)}">${dieHTML(f,skinOf(s,d))}<span>D${d+1}</span></button>`;
+    }).join('');
+    const rem=G.placed[s].filter(v=>!v).length;
+    $('#lab-'+s).innerHTML=G.phase==='ready'?`${uPOS(s)} ${ND()} dice, not rolled yet`:G.phase==='rolling'?`${s==='p'?'You are':NAME.c+' is'} rolling…`:rem?`<b>${uPOS(s)} roll</b> · ${rem} ${rem===1?'die':'dice'} left to place`:`${uPOS(s)} dice are all placed`;
+    const lane=$('#lane-'+s);lane.style.setProperty('--n',ND());
+    // during resolution, show each lane in its current order (Reverse and Swap move dice), sliding moved dice
+    const st0=G.res&&G.phase!=='place'&&G.step>=0?G.res.steps[G.step]:null,pm=st0&&st0.perm?st0.perm[s]:null,flip=G.phase==='resolve',before={};
+    if(flip)lane.querySelectorAll('[data-dd]').forEach(e=>before[e.dataset.dd]=e.getBoundingClientRect());
+    lane.innerHTML=G.lane[s].map((_,i)=>{
+      const d=G.lane[s][pm?pm[i]:i];
+      const showRes=G.res&&G.phase!=='place'&&G.step>=i;
+      const o=showRes?G.res.steps[i].out[s]:null;
+      if(d==null){const open=s==='p'&&myTurn&&G.sel!=null;return `<button class="slot ${open?'open':''}" data-slot="${i}" ${open?'':'disabled'} aria-label="Slot ${i+1}">${i+1}</button>`}
+      const cls=G.phase==='resolve'?(G.step===i?'active':G.step>i?'past':''):'';
+      return `<div class="slot filled ${cls}" data-dd="${s}${d}">${dieHTML(face(s,d),skinOf(s,d))}${o?`<span class="res ${o.k}">${o.x}</span>`:''}</div>`;
+    }).join('');
+    if(flip)lane.querySelectorAll('[data-dd]').forEach(e=>{const b=before[e.dataset.dd];if(!b)return;const r=e.getBoundingClientRect(),dx=b.left-r.left,dy=b.top-r.top;if(Math.abs(dx)+Math.abs(dy)<2)return;
+      e.style.transition='none';e.style.transform=`translate(${dx}px,${dy}px)`;e.getBoundingClientRect();e.style.transition='transform .55s cubic-bezier(.3,.7,.2,1)';e.style.transform=''});
+    const run=G.res&&G.step>=0?G.res.steps[G.step].sc[s]:'0';
+    $('#run-'+s).textContent=run;
+  }
+  $('#vs').textContent=G.phase==='resolve'&&G.step>=0?`slot ${G.step+1} of ${ND()}`:`${NAME[G.first]} ${G.first==='p'?'act':'acts'} first this round`;
+  $('#rollwrap').hidden=G.phase!=='ready';$('#vs').hidden=G.phase==='ready';
+  let st='',sub='';
+  if(G.phase==='ready'){st=`Round ${G.round}: roll your dice.`;sub='Both sides roll in public. Then you place the results into your lane.'}
+  else if(G.phase==='rolling'){st='Rolling…'}
+  else if(G.phase==='place'){
+    if(myTurn){st=`Your turn${S.timer?` <span id="clock">${left}s</span>`:''}`;sub=G.sel==null?'Tap one of your dice.':'Tap an empty slot in your lane, or reroll this die.'}
+    else{st=ONLINE?`Waiting for ${NAME.c}…`:'CPU is thinking…';sub=`${ONLINE?NAME.c+' has':'It has'} ${G.rerolls.c} rerolls left.`}
+  }else if(G.phase==='offer'){st=G.offerBy==='p'?`You offered ×2. Waiting for ${NAME.c}…`:`${NAME.c} offers ×2 stakes.`}
+  else if(G.phase==='resolve'){st=`Resolving slot ${Math.max(1,G.step+1)} of ${ND()}`}
+  else if(G.phase==='roundEnd'){const l=G.lastRound;st=l.rw?`${uWIN(l.rw)} round ${G.round}, ${Math.max(l.p,l.c)} to ${Math.min(l.p,l.c)}. ${uTAKE(oth(l.rw))} ${Math.abs(l.p-l.c)} damage.`:`Tie at ${l.p}. No damage.`}
+  else if(G.phase==='over'){st=`${uWIN(G.result.w)} the match.`;sub=`${G.result.d>0?'+':''}${G.result.d} LP`}
+  if(S.showOdds&&!ONLINE&&G.odds!=null&&G.phase==='place')sub+=` Your estimated win chance: ${Math.round(G.odds*100)}%.`;
+  $('#status').innerHTML=st+(sub?`<small>${sub}</small>`:'');
+  const rr=$('#b-rr'),dbl=$('#b-dbl');
+  rr.hidden=G.phase!=='place';rr.textContent=`Reroll (${G.rerolls.p})`;
+  rr.disabled=!(myTurn&&G.sel!=null&&G.rerolls.p>0);
+  dbl.hidden=!S.doubleOn||G.phase!=='place';dbl.textContent=`Offer ×2 (${S.stake*G.mult*2} LP)`;dbl.disabled=!canOffer('p');
+  $('#b-skip').hidden=G.phase!=='resolve'||isGuest();
+  const nx=$('#b-next');nx.hidden=!(G.phase==='roundEnd'||G.phase==='over');nx.textContent=G.phase==='over'?'New match':'Next round';
+  const lg=$('#log');lg.innerHTML=G.log.map(l=>`<li class="${l.cls}">${l.m}</li>`).join('');lg.scrollTop=lg.scrollHeight;
+  $('#lane-name-c').textContent=ONLINE&&ONLINE.conn?`${ONLINE.oppRaw}'s lane`:'CPU lane';
+  $('#subtitle').textContent=ONLINE&&ONLINE.conn?`Online match against ${ONLINE.oppRaw}`:'PvP prototype: you against the CPU';
+  netSync();
+  const one=s=>G.load[s].map((die,d)=>`<div class="lrow"><span>D${d+1}</span><div class="mini" style="--f:${die.length}">${die.map(x=>dieHTML(x,skinOf(s,d))).join('')}</div></div>`).join('');
+  const on=!!(ONLINE&&ONLINE.conn);
+  $('#ld-note').textContent=on?'Each player brings their own loadout.':(S.useCustom?'Your custom loadout. ':'Random loadout. ')+(S.mirror?'The CPU uses the same dice.':'The CPU has its own random dice.');
+  $('#loadout').innerHTML=S.mirror&&!on?one('p'):`<p style="margin:4px 0;color:var(--you)">Yours</p>${one('p')}<p style="margin:10px 0 4px;color:var(--cpu)">${on?NAME.c:'CPU'}</p>${one('c')}`;
+}
+$('#legend').innerHTML=[
+  [{t:'num',v:4},'Number: adds its value, times any pending multiplier.'],
+  [{t:'mult2'},'×2 Next: your next number counts double. Does not stack.'],
+  [{t:'total2'},'×2 Total: doubles your running total.'],
+  [{t:'lock'},'Lock: cancels their face in this slot.'],
+  [{t:'steal'},'Steal: takes their face in this slot and uses it yourself.'],
+  [{t:'shield'},'Shield: this slot and your next slot are immune to Lock, Steal and Snuff.'],
+  [{t:'snuff'},'Snuff: cancels their multiplier in this slot and clears any pending ×2.'],
+  [{t:'reverse'},'Reverse: flips the order of their unresolved slots.'],
+  [{t:'swap'},'Swap: trades their next two faces.'],
+  [{t:'anchor'},'Anchor: your remaining dice can\'t be moved.'],
+  [{t:'reroll'},'Reroll: +1 reroll next round. Scores nothing.']
+].map(([f,t])=>`${dieHTML(f)}<span>${t}</span>`).join('');
+
+/* ---------- modals ---------- */
+const modal=$('#modal'),card=$('#mcard');
+function openModal(h,wide){card.classList.toggle('wide',!!wide);card.classList.remove('sheet');card.innerHTML=h;modal.hidden=false;const b=card.querySelector('button,input,select');if(b)b.focus()}
+function closeModal(){modal.hidden=true;card.innerHTML='';card.classList.remove('sheet');E=null}
+function showOffer(){
+  const odds=S.showOdds&&!ONLINE?`<p>Your estimated win chance: ${Math.round(estimateMatch('p')*100)}%.</p>`:'';
+  openModal(`<h2>${NAME.c} offers ×2 stakes</h2><p>Accept and the match is worth <strong>${S.stake*G.mult*2} LP</strong>${S.maxDoubles>G.doublesUsed+1?', and only you can redouble':''}.</p><p>Fold and you lose <strong>${S.stake*G.mult} LP</strong> now.</p>${odds}<div class="mbtns"><button class="btn you" data-act="accept">Accept</button><button class="btn ghost" data-act="fold">Fold</button></div>`);
+}
+function showOver(){
+  const r=G.result;
+  openModal(`<h2>${uWIN(r.w)} the match</h2><div class="big" style="color:${r.d>0?'var(--you)':'var(--cpu)'}">${r.d>0?'+':''}${r.d} LP</div><p>${r.why==='fold'?`${NAME[oth(r.w)]} ${oth(r.w)==='p'?'folded':'folded'} to the double.`:`Decided after ${G.round} round${G.round>1?'s':''}${G.mult>1?' at ×'+G.mult+' stakes':''}.`}</p><p>Session total: ${sessionLP>0?'+':''}${sessionLP} LP</p><div class="mbtns"><button class="btn you" data-act="new">Rematch</button><button class="btn ghost" data-act="loadout">Edit loadout</button><button class="btn ghost" data-act="close">Close</button></div>`);
+}
+function openSettings(){
+  const f=FIELDS.map(x=>{
+    if(x.length===1)return `<h4>${x[0]}</h4>`;
+    const [k,l,t,a,b]=x;
+    if(t==='bool')return `<label class="chk"><input type="checkbox" id="s-${k}" ${S[k]?'checked':''}>${l}</label>`;
+    if(t==='sel')return `<label>${l}<select id="s-${k}">${a.map(([v,n])=>`<option value="${v}" ${String(S[k])===String(v)?'selected':''}>${n}</option>`).join('')}</select></label>`;
+    return `<label>${l}<input type="number" id="s-${k}" min="${a}" max="${b}" value="${S[k]}" inputmode="numeric"></label>`;
+  }).join('');
+  openModal(`<h2>Settings</h2><p>Saving starts a new match.</p><form class="form" id="sform">${f}</form><div class="mbtns"><button class="btn you" data-act="save">Save and start</button><button class="btn ghost" data-act="defaults">Reset to defaults</button><button class="btn ghost" data-act="close">Cancel</button></div>`);
+}
+function saveSettings(){
+  for(const x of FIELDS){if(x.length===1)continue;const [k,,t,a,b]=x,el=$('#s-'+k);
+    if(t==='bool')S[k]=el.checked;
+    else if(t==='sel')S[k]=isNaN(+el.value)?el.value:+el.value;
+    else{let v=Math.round(+el.value);if(!isFinite(v))v=DEF[k];S[k]=Math.min(b,Math.max(a,v))}}
+  if(S.wNum+S.wMult+S.wAbil<=0)S.wNum=1;
+  saveS();if(isGuest()){closeModal();render()}else newMatch();
+}
+
+
+/* ---------- loadout editor ---------- */
+const PAL=[1,2,3,4,5,6].map(v=>({t:'num',v})).concat([{t:'mult2'},{t:'total2'},{t:'lock'},{t:'steal'},{t:'shield'},{t:'snuff'},{t:'reverse'},{t:'swap'},{t:'anchor'},{t:'reroll'}]);
+const NETORD=[4,3,0,2,1,5];
+const SIDE=['front','back','right','left','top','bottom'];
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let E=null,ES=null,spin=0,drag=null;
+function presets(){try{const a=JSON.parse(localStorage.getItem('rb-presets')||'null');return Array.isArray(a)&&a.length===3?a:[null,null,null]}catch(e){return [null,null,null]}}
+function savePresets(a){try{localStorage.setItem('rb-presets',JSON.stringify(a))}catch(e){}}
+const six=die=>{const d=die.slice(0,6);while(d.length<6)d.push({t:'num',v:1});return d};
+function stat(die){const n=die.filter(f=>f.t==='num'),m=die.filter(f=>f.t==='mult2'||f.t==='total2').length,a=die.length-n.length-m;
+  return `${n.length?'numbers avg '+(n.reduce((x,f)=>x+f.v,0)/n.length).toFixed(1):'no numbers'}<br>${m} multiplier${m===1?'':'s'} · ${a} abilit${a===1?'y':'ies'}`}
+const edSkin=d=>{let k=ES&&ES.skins&&ES.skins[d];k=k&&normSkin(k);return k&&k!=='classic'&&SKD[k]?{k,v:d%3}:null};
+function cubeHTML(die,id,tag,cls='',sty='',dn=0){return `<div class="c3 ${cls}" id="${id}" style="${sty}">${die.map((f,i)=>`<${tag} class="c3f ${tag==='button'&&ES.f===i?'on':''}" data-side="${i}" ${tag==='button'?`data-ef="${i}" aria-label="${SIDE[i]} face: ${fname(f)}"`:''}>${dieHTML(f,edSkin(dn),1)}</${tag}>`).join('')}</div>`}
+// each die keeps its orientation as a matrix, so drags turn it freely in every direction (trackball style)
+const rotM=r=>r.m||(r.m=new DOMMatrix(`rotateX(${r.x}deg) rotateY(${r.y}deg)`));
+const turnBy=(r,ax,ay)=>{let t=new DOMMatrix();if(ax)t=t.rotateAxisAngle(1,0,0,ax);if(ay)t=t.rotateAxisAngle(0,1,0,ay);r.m=t.multiply(rotM(r))};
+const rotCSS=r=>rotM(r).toString();
+function openLoadout(){
+  E=clone(S.useCustom&&Array.isArray(S.custom)&&S.custom.length>=3?S.custom:(G?G.load.p:makeLoadout())).map(six);
+  const src=S.useCustom&&Array.isArray(S.customSkins)?S.customSkins:(G&&G.skin?G.skin.p:[]);
+  ES={skins:E.map((_,i)=>src[i]||'classic'),view:'grid',d:0,f:4,folded:false,cpu:S.mirror?'mirror':'random',msg:'',rot:E.map((_,i)=>({x:-24,y:30+i*24}))};
+  renderEditor(true);
+}
+function footHTML(){return `<div class="lfoot">${ES.msg?`<p class="emsg">${ES.msg}</p>`:''}<div class="mbtns"><button class="btn you" data-eact="start">Save and start a new match</button><button class="btn ghost" data-eact="userandom">Use random loadouts</button><button class="btn ghost" data-act="close">Cancel</button></div></div>`}
+function gridHTML(){
+  const pr=presets();
+  return `<div class="lhead"><h2>Your loadout</h2><p>${E.length} dice. Drag a die to turn it, tap it to edit its faces.</p></div>
+  <div class="dgrid">${E.map((die,d)=>`<div class="dcard"><div class="stage" data-cube="${d}" aria-label="D${d+1}, tap to edit" role="button" tabindex="0">${cubeHTML(die,'c3-'+d,'div','','',d)}</div><b>D${d+1}</b><span class="estat">${stat(die)}</span></div>`).join('')}${E.length<8?'<button class="dcard add" data-eact="add"><span>+</span>Add a die<br>(all +1)</button>':''}</div>
+  <details class="more"><summary>Saved loadouts and CPU opponent</summary>
+  <h3>Saved loadouts</h3><div class="presets">${pr.map((x,i)=>`<div class="preset"><b>Slot ${i+1}</b><span>${x?(Array.isArray(x)?x:x.dice).length+' dice':'Empty'}</span><button class="mbtn" data-eact="psave" data-d="${i}">Save here</button><button class="mbtn" data-eact="pload" data-d="${i}" ${x?'':'disabled'}>Load</button></div>`).join('')}</div>
+  <h3>CPU opponent</h3><select id="e-cpu" aria-label="CPU loadout"><option value="mirror" ${ES.cpu==='mirror'?'selected':''}>Uses the same loadout as you</option><option value="random" ${ES.cpu==='random'?'selected':''}>Gets a random loadout each match</option></select>
+  <div class="mbtns" style="margin:12px 0 8px"><button class="mbtn" data-eact="randall">Randomize all dice</button></div></details>${footHTML()}`;
+}
+function editHTML(){
+  const d=ES.d,die=E[d],f=die[ES.f];
+  return `<div class="lhead"><button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button></div>
+  <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}</div>
+  <p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
+  <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${PAL.map((x,i)=>`<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`).join('')}</div>
+  <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div><p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>
+  <div class="mbtns"><button class="mbtn" data-eact="fold">${ES.folded?'Unfold to edit':'Fold into a cube'}</button><button class="mbtn" data-eact="rand">Randomize this die</button><button class="mbtn" data-eact="del" ${E.length<=3?'disabled':''}>Remove this die</button></div>
+  <p class="estat" style="text-align:center">${stat(die).replace('<br>',' · ')}</p>${footHTML()}`;
+}
+function applyNet(){
+  const c=$('#netcube');if(!c)return;
+  c.classList.toggle('open',!ES.folded);c.style.transform=ES.folded?rotCSS(ES.nrot):'none';
+}
+function renderEditor(first,entering,mode){
+  const y=card.scrollTop;
+  if(ES.view==='edit')ES.s=Math.max(52,Math.min(88,Math.floor((card.clientWidth||600)-60)/4-10));
+  ES.anim=entering||mode==='fold';ES.init=ES.anim?(mode==='fold'?ES.folded:false):!ES.folded;
+  const h=ES.view==='grid'?gridHTML():editHTML();
+  if(first)openModal(h,true);else card.innerHTML=h;
+  card.classList.add('sheet');
+  if(!first)card.scrollTop=entering?0:y;
+  if(ES.view==='grid'){E.forEach((_,d)=>{const c=$('#c3-'+d);if(c)c.style.transform=rotCSS(ES.rot[d])});startSpin()}
+  else{stopSpin();if(ES.anim)requestAnimationFrame(()=>requestAnimationFrame(applyNet))}
+}
+function startSpin(){
+  stopSpin();if(calm)return;
+  const tick=()=>{if(!E||ES.view!=='grid'||modal.hidden){spin=0;return}
+    E.forEach((_,d)=>{if(drag&&drag.k===String(d))return;turnBy(ES.rot[d],0,.35);const c=document.getElementById('c3-'+d);if(c)c.style.transform=rotCSS(ES.rot[d])});
+    spin=requestAnimationFrame(tick)};
+  spin=requestAnimationFrame(tick);
+}
+function stopSpin(){if(spin)cancelAnimationFrame(spin);spin=0}
+function openDie(d){ES.block=Date.now()+400;ES.view='edit';ES.d=d;ES.f=4;ES.folded=false;ES.nrot={...(ES.rot[d]||{x:-24,y:30})};renderEditor(false,true)}
+card.addEventListener('pointerdown',e=>{
+  if(!E)return;const st=e.target.closest('[data-cube]');if(!st)return;
+  const k=st.dataset.cube,r=k==='net'?ES.nrot:ES.rot[+k],c=st.querySelector('.c3');
+  drag={k,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,c};c.classList.add('drag');
+  try{st.setPointerCapture(e.pointerId)}catch(err){}
+});
+card.addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
+  const r=drag.k==='net'?ES.nrot:ES.rot[+drag.k];turnBy(r,-(e.clientY-drag.ly)*.7,(e.clientX-drag.lx)*.7);drag.lx=e.clientX;drag.ly=e.clientY;
+  drag.c.style.transform=rotCSS(r);
+});
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;d.c.classList.remove('drag');if(!d.moved&&d.k!=='net')openDie(+d.k)};
+card.addEventListener('pointerup',endDrag);card.addEventListener('pointercancel',()=>{if(drag){drag.c.classList.remove('drag');drag=null}});
+card.addEventListener('keydown',e=>{const st=e.target.closest&&e.target.closest('.stage[data-cube]');if(st&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDie(+st.dataset.cube)}});
+card.addEventListener('change',e=>{if(E&&e.target.id==='e-cpu')ES.cpu=e.target.value});
+card.addEventListener('click',e=>{
+  if(!E||modal.hidden||Date.now()<(ES.block||0))return;const t=e.target.closest('[data-ef],[data-pal],[data-eact],[data-eskin]');if(!t||t.disabled)return;
+  if(t.dataset.eskin){ES.skins[ES.d]=t.dataset.eskin;ES.msg='';renderEditor();return}
+  ES.msg='';
+  if(t.dataset.ef!=null){if(ES.folded)return;ES.f=+t.dataset.ef;renderEditor();return}
+  if(t.dataset.pal!=null){E[ES.d][ES.f]=clone(PAL[+t.dataset.pal]);ES.f=NETORD[(NETORD.indexOf(ES.f)+1)%6];renderEditor();return}
+  const a=t.dataset.eact,d=+t.dataset.d;
+  if(a==='fold'){ES.folded=!ES.folded;if(ES.folded)ES.nrot={x:-24,y:-32};renderEditor(false,false,'fold');return}
+  if(a==='back'){ES.rot[ES.d]={x:-24,y:30};ES.view='grid';renderEditor(false,true);return}
+  if(a==='prev'||a==='next'){openDie((ES.d+(a==='next'?1:E.length-1))%E.length);return}
+  if(a==='rand')E[ES.d]=E[ES.d].map(rndFace);
+  else if(a==='del'){E.splice(ES.d,1);ES.rot.splice(ES.d,1);ES.skins.splice(ES.d,1);ES.view='grid';renderEditor(false,true);return}
+  else if(a==='add'){E.push(Array.from({length:6},()=>({t:'num',v:1})));ES.skins.push('classic');ES.rot.push({x:-24,y:30});openDie(E.length-1);return}
+  else if(a==='randall'){E=makeLoadout(E.length,6);ES.skins=rndSkins(E.length)}
+  else if(a==='psave'){const pr=presets();pr[d]={dice:clone(E),skins:ES.skins.slice()};savePresets(pr);ES.msg=`Saved to slot ${d+1}.`}
+  else if(a==='pload'){const pr=presets();if(pr[d]){const x=pr[d],dd=Array.isArray(x)?x:x.dice;E=clone(dd).map(six);ES.skins=E.map((_,i)=>(!Array.isArray(x)&&x.skins&&x.skins[i])||'classic');ES.rot=E.map((_,i)=>({x:-24,y:30+i*24}));ES.msg=`Loaded slot ${d+1}.`}}
+  else if(a==='start'){S.custom=clone(E);S.customSkins=ES.skins.slice();S.useCustom=true;S.mirror=ES.cpu==='mirror';saveS();stopSpin();E=null;card.classList.remove('sheet');if(isGuest()){closeModal();act('new',myLoadoutMsg())}else newMatch();return}
+  else if(a==='userandom'){S.useCustom=false;S.mirror=ES.cpu==='mirror';saveS();stopSpin();E=null;card.classList.remove('sheet');if(isGuest()){closeModal();act('new',myLoadoutMsg())}else newMatch();return}
+  renderEditor();
+});
+
+
+/* ---------- drag a rolled die onto a lane slot (mouse and touch) ---------- */
+let dd=null,noClick=0;
+document.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.tdie[data-die]');if(!t||t.disabled||anim||!G||G.phase!=='place'||turn()!=='p'||e.button>0)return;
+  dd={d:+t.dataset.die,x:e.clientX,y:e.clientY,el:t,g:null,over:null,id:e.pointerId};
+});
+document.addEventListener('pointermove',e=>{
+  if(!dd||e.pointerId!==dd.id)return;
+  if(!dd.g){
+    if(Math.hypot(e.clientX-dd.x,e.clientY-dd.y)<8)return;
+    const src=dd.el.querySelector('.die');if(!src){dd=null;return}const r=src.getBoundingClientRect();
+    const g=src.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';document.body.appendChild(g);
+    dd.g=g;dd.ox=dd.x-r.left;dd.oy=dd.y-r.top;dd.el.classList.add('dragging');
+    document.querySelectorAll('#lane-p .slot:not(.filled)').forEach(x=>x.classList.add('open'));
+  }
+  e.preventDefault();
+  dd.g.style.transform=`translate(${e.clientX-dd.ox}px,${e.clientY-dd.oy}px) scale(1.1)`;
+  const u=document.elementFromPoint(e.clientX,e.clientY),sl=u&&u.closest('#lane-p .slot[data-slot]');
+  if(dd.over!==sl){if(dd.over)dd.over.classList.remove('hot');dd.over=sl;if(sl)sl.classList.add('hot')}
+},{passive:false});
+const endDD=drop=>{
+  if(!dd)return;const d=dd;dd=null;if(!d.g)return;
+  d.g.remove();noClick=Date.now()+350;
+  if(drop&&d.over&&G.phase==='place'&&turn()==='p'&&G.lane.p[+d.over.dataset.slot]==null){if(!act('place',{d:d.d,slot:+d.over.dataset.slot}))place('p',d.d,+d.over.dataset.slot);else{G.sel=null;render()}}else render();
+};
+document.addEventListener('pointerup',e=>{if(dd&&e.pointerId===dd.id)endDD(true)});
+document.addEventListener('pointercancel',e=>{if(dd&&e.pointerId===dd.id)endDD(false)});
+
+/* ---------- online play (PeerJS): the host runs the game, the guest sends moves and draws the host's state from its own side ---------- */
+let ONLINE=null;
+const PFX='rollbattles-',isGuest=()=>!!(ONLINE&&ONLINE.role==='guest'),isHost=()=>!!(ONLINE&&ONLINE.role==='host'&&ONLINE.conn);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const myName=()=>{let n='';try{n=localStorage.getItem('rb-name')||''}catch(e){}return n||'Player'};
+const flip=v=>Array.isArray(v)?v.map(flip):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k==='p'?'c':k==='c'?'p':k,flip(x)])):v==='p'?'c':v==='c'?'p':v;
+const FACE_T=['num','mult2','total2',...ABIL];
+function cleanLoad(load,skins,n){
+  const L=[],K=[];
+  for(let i=0;i<n;i++){
+    const die=Array.isArray(load)&&Array.isArray(load[i])?load[i]:null;
+    L.push(die&&die.length>=4&&die.length<=8?die.map(f=>f&&FACE_T.includes(f.t)?(f.t==='num'?{t:'num',v:Math.min(6,Math.max(1,Math.round(+f.v)||1))}:{t:f.t}):rndFace()):Array.from({length:6},rndFace));
+    const k=Array.isArray(skins)?normSkin(String(skins[i]||'classic')):'classic';K.push(SKD[k]?k:'classic');
+  }
+  return {load:L,skins:K};
+}
+function guestLoadout(n){const g=ONLINE.guest||{};return cleanLoad(g.load,g.skins,n)}
+function myLoadoutMsg(){const l=S.useCustom&&Array.isArray(S.custom)?S.custom:null;return l?{load:l,skins:S.customSkins||[]}:{}}
+function act(a,x={}){if(!isGuest())return false;try{ONLINE.conn.send({t:'act',a,...x})}catch(e){}return true}
+let syncQ=0;
+function netSync(){if(!isHost()||syncQ)return;syncQ=1;queueMicrotask(()=>{syncQ=0;if(!isHost())return;
+  try{ONLINE.conn.send({t:'state',G:{...G,log:G.log.slice(-80),odds:null},R:{hp:S.hp,stake:S.stake,doubleOn:S.doubleOn,maxDoubles:S.maxDoubles,rerolls:S.rerolls},LN:{p:LN.p,c:LN.c},host:ONLINE.me})}catch(e){}})}
+function netFx(s,d){if(isHost())try{ONLINE.conn.send({t:'fx',k:'reroll',s,d})}catch(e){}}
+function setNames(opp){NAME.p='You';NAME.c=opp;}
+function chip(){const c=$('#netchip'),on=!!(ONLINE&&ONLINE.conn);c.hidden=!on;$('#b-leave').hidden=!ONLINE;$('#b-online').hidden=!!ONLINE;if(on)c.textContent=`Online with ${ONLINE.oppRaw}`}
+function leaveOnline(msg){
+  const o=ONLINE;ONLINE=null;try{o&&o.conn&&o.conn.close()}catch(e){}try{o&&o.peer&&o.peer.destroy()}catch(e){}
+  NAME.p='You';NAME.c='CPU';LN.p='You';LN.c='CPU';chip();clearTimers();stopAnim();newMatch();
+  if(msg)openModal(`<h2>Back to CPU play</h2><p>${esc(msg)}</p><div class="mbtns"><button class="btn you" data-act="close">OK</button></div>`);
+}
+function wire(conn){
+  let seen=Date.now();
+  const hb=setInterval(()=>{if(!ONLINE||ONLINE.conn!==conn){clearInterval(hb);return}
+    try{conn.send({t:'ping'})}catch(e){}
+    if(Date.now()-seen>15000){clearInterval(hb);leaveOnline(`Lost the connection to ${ONLINE.oppRaw||'your opponent'}.`)}},3000);
+  conn.on('data',m=>{seen=Date.now();if(m&&m.t==='ping')return;try{(ONLINE&&ONLINE.role==='host'?hostData:guestData)(m)}catch(e){console.error(e)}});
+  conn.on('close',()=>{if(ONLINE&&ONLINE.conn===conn)leaveOnline(`${ONLINE.oppRaw||'Your opponent'} disconnected.`)});
+  conn.on('error',()=>{});
+}
+function hostGame(){
+  if(typeof Peer==='undefined'){lobbyMsg('The online library did not load. Check your connection and reload the page.');return}
+  const code=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[rint(31)]).join('');
+  const peer=new Peer(PFX+code);ONLINE={role:'host',peer,code,me:myName(),conn:null};chip();
+  lobbyMsg('Connecting to the matchmaking server…');
+  peer.on('open',()=>renderHostWait());
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'){try{peer.destroy()}catch(x){}ONLINE=null;hostGame()}else lobbyMsg('Could not reach the matchmaking server ('+esc(e&&e.type||'error')+'). Try again in a moment. Inside Claude, online play is blocked: use the GitHub Pages version.')});
+  peer.on('connection',conn=>{
+    if(!ONLINE||ONLINE.peer!==peer)return;
+    if(ONLINE.conn){conn.on('open',()=>{try{conn.send({t:'full'})}catch(e){}setTimeout(()=>conn.close(),400)});return}
+    ONLINE.conn=conn;wire(conn);
+  });
+}
+function hostData(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='hello'){
+    const nm=String(m.name||'Guest').slice(0,16);ONLINE.oppRaw=nm;ONLINE.guest={load:m.load,skins:m.skins};
+    setNames(esc(nm));LN.p=esc(ONLINE.me);LN.c=esc(nm);chip();closeModal();clearTimers();stopAnim();newMatch();log(`${LN.c} joined. Good luck!`,'head');render();return}
+  if(m.t!=='act'||!G)return;
+  const a=m.a,d=+m.d,sl=+m.slot,n=ND(),okD=Number.isInteger(d)&&d>=0&&d<n,myT=G.phase==='place'&&turn()==='c';
+  if(a==='place'&&myT&&okD&&Number.isInteger(sl)&&sl>=0&&sl<n&&!G.placed.c[d]&&G.lane.c[sl]==null)place('c',d,sl);
+  else if(a==='reroll'&&myT&&okD&&!G.placed.c[d]&&G.rerolls.c>0&&!anim){reroll('c',d);render();netFx('c',d);animateDice([['c',d]],900,()=>render())}
+  else if(a==='dbl'&&canOffer('c'))offer('c');
+  else if((a==='accept'||a==='fold')&&G.phase==='offer'&&G.offerBy==='p'){G.phase='place';if(a==='accept'){accept('c');render()}else fold('c')}
+  else if(a==='roll'&&G.phase==='ready'&&!anim)rollAll();
+  else if(a==='next'&&G.phase==='roundEnd')startRound();
+  else if(a==='new'){if(m.load)ONLINE.guest={load:m.load,skins:m.skins};
+    if(G.phase==='over'){closeModal();newMatch()}else{log(`${LN.c} updated their loadout for the next match.`,'c');render()}}
+}
+function joinGame(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){lobbyMsg('Enter the 5-letter code from the host.');return}
+  if(typeof Peer==='undefined'){lobbyMsg('The online library did not load. Check your connection and reload the page.');return}
+  const peer=new Peer();ONLINE={role:'guest',peer,code,me:myName(),conn:null};chip();lobbyMsg('Connecting…');
+  peer.on('open',()=>{
+    const conn=peer.connect(PFX+code,{reliable:true});
+    conn.on('open',()=>{if(!ONLINE||ONLINE.peer!==peer)return;ONLINE.conn=conn;wire(conn);clearTimers();stopAnim();
+      const l=myLoadoutMsg();conn.send({t:'hello',name:ONLINE.me,load:l.load,skins:l.skins});lobbyMsg('Connected. Waiting for the host…')});
+  });
+  peer.on('error',e=>{const t=e&&e.type;lobbyMsg(t==='peer-unavailable'?'No match found with that code. Check it with the host.':'Could not connect ('+esc(t||'error')+'). Try again.');try{peer.destroy()}catch(x){}ONLINE=null;chip()});
+}
+function guestData(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='full'){lobbyMsg('That match already has two players.');return}
+  if(m.t==='fx'&&m.k==='reroll'){const s=m.s==='p'?'c':'p',d=+m.d;if(G&&Number.isInteger(d))animateDice([[s,d]],900,()=>render());return}
+  if(m.t!=='state'||!m.G)return;
+  const first=!ONLINE.oppRaw;ONLINE.oppRaw=String(m.host||'Host').slice(0,16);setNames(esc(ONLINE.oppRaw));
+  if(m.LN){LN.p=String(m.LN.p);LN.c=String(m.LN.c)}  // already escaped by the host
+  const prev=G&&G.phase,sel=G&&G.sel;
+  G=flip(m.G);if(G.result)G.result.d=-G.result.d;
+  if(m.R)for(const k of ['hp','stake','doubleOn','maxDoubles','rerolls'])if(k in m.R)S[k]=m.R[k];
+  G.sel=G.phase==='place'&&turn()==='p'&&sel!=null&&!G.placed.p[sel]?sel:null;
+  if(first){closeModal();chip()}
+  if(!anim)render();
+  if(prev!=='rolling'&&G.phase==='rolling'){const list=[];for(let d=0;d<ND();d++){list.push(['p',d]);list.push(['c',d])}render();animateDice(list,1700,()=>{})}
+  if(G.phase==='offer'&&G.offerBy==='c'&&modal.hidden)showOffer();
+  if(G.phase!=='offer'&&!modal.hidden&&card.querySelector('[data-act=accept]'))closeModal();
+  if(prev&&prev!=='over'&&G.phase==='over'){sessionLP+=G.result.d;try{localStorage.setItem('rb-lp',sessionLP)}catch(e){}render();showOver()}
+}
+function lobbyMsg(t){const e=document.getElementById('lobby-msg');if(e)e.innerHTML=t}
+function renderHostWait(){
+  const url=location.origin+location.pathname+'?join='+ONLINE.code;
+  openModal(`<h2>Hosting a match</h2><p>Share this code or link with your opponent:</p><div class="big" style="letter-spacing:.12em">${ONLINE.code}</div>
+  <p style="word-break:break-all">${esc(url)}</p><div class="mbtns"><button class="btn you" id="copylink">Copy link</button><button class="btn ghost" data-act="leave">Cancel</button></div>
+  <p id="lobby-msg">Waiting for your opponent to join…</p>`);
+  $('#copylink').onclick=()=>{try{navigator.clipboard.writeText(url).then(()=>lobbyMsg('Link copied. Waiting for your opponent to join…'),()=>lobbyMsg('Copy the link above.'))}catch(e){lobbyMsg('Copy the link above.')}};
+}
+function openLobby(code){
+  openModal(`<h2>Play online</h2><p>Play a live match against a friend. One of you hosts and shares a code. The host's rules settings are used, and each player brings their own loadout.</p>
+  <form class="form" id="lobby" onsubmit="return false"><label>Your name<input id="l-name" maxlength="16" value="${esc(myName()==='Player'?'':myName())}" placeholder="Player" autocomplete="nickname"></label>
+  <label>Match code (to join)<input id="l-code" maxlength="8" value="${esc(code||'')}" placeholder="ABC12" autocapitalize="characters" autocomplete="off"></label></form>
+  <div class="mbtns"><button class="btn you" id="l-host">Host a match</button><button class="btn ghost" id="l-join">Join with code</button><button class="btn ghost" data-act="close">Cancel</button></div>
+  <p id="lobby-msg"></p>`);
+  const saveName=()=>{try{localStorage.setItem('rb-name',$('#l-name').value.trim().slice(0,16))}catch(e){}};
+  $('#l-host').onclick=()=>{saveName();if(ONLINE)return;hostGame()};
+  $('#l-join').onclick=()=>{saveName();if(ONLINE)return;joinGame($('#l-code').value)};
+}
+
+/* ---------- input ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-die],[data-slot],[data-act]');if(!t||t.disabled)return;
+  if(e.target===modal)return;
+  if(E&&ES&&Date.now()<(ES.block||0))return;
+  if(Date.now()<noClick&&(t.dataset.die!=null||t.dataset.slot!=null))return;
+  if(anim&&!['new','settings','close','save','defaults'].includes(t.dataset.act))return;
+  if(t.dataset.act==='roll'){if(G.phase==='ready'&&!act('roll'))rollAll();return}
+  if(t.dataset.die!=null){if(G.phase==='place'&&turn()==='p'){const d=+t.dataset.die;G.sel=G.sel===d?null:d;render()}return}
+  if(t.dataset.slot!=null){if(G.phase==='place'&&turn()==='p'&&G.sel!=null){if(!act('place',{d:G.sel,slot:+t.dataset.slot}))place('p',G.sel,+t.dataset.slot);else{G.sel=null;render()}}return}
+  const a=t.dataset.act;
+  if(a==='rr'){const d=G.sel;if(act('reroll',{d}))return;reroll('p',d);render();netFx('p',d);animateDice([['p',d]],900,()=>render())}
+  else if(a==='dbl'){if(!act('dbl'))offer('p')}
+  else if(a==='skip')skipRes();
+  else if(a==='next'){if(act(G.phase==='over'?'new':'next',G.phase==='over'?myLoadoutMsg():{}))return;if(G.phase==='over')newMatch();else if(G.phase==='roundEnd')startRound()}
+  else if(a==='new'){closeModal();if(!act('new',myLoadoutMsg()))newMatch()}
+  else if(a==='online')openLobby();
+  else if(a==='leave'){closeModal();leaveOnline(ONLINE&&ONLINE.conn?'You left the online match.':'')}
+  else if(a==='settings')openSettings();
+  else if(a==='loadout')openLoadout();
+  else if(a==='close')closeModal();
+  else if(a==='save')saveSettings();
+  else if(a==='defaults'){S={...DEF,custom:S.custom};saveS();openSettings()}
+  else if(a==='accept'){closeModal();if(act('accept'))return;G.phase='place';accept('p');render();later(cpuTurn,500)}
+  else if(a==='fold'){closeModal();if(act('fold'))return;G.phase='place';fold('p')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden&&G&&G.phase!=='offer')closeModal()});
+
+window.claude?.hot?.snapshot?.(()=>({G,sessionLP}));
+const start=d=>{
+  if(d&&d.G){G=d.G;if(typeof d.sessionLP==='number')sessionLP=d.sessionLP;
+    if(G.phase==='resolve')startResolve();
+    else if(G.phase==='rolling')rollAll();
+    else if(G.phase==='offer'){render();showOffer()}
+    else{render();if(G.phase==='place'&&turn()==='c')later(cpuTurn,600)}}
+  else newMatch();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+{const j=new URLSearchParams(location.search).get('join');if(j)setTimeout(()=>openLobby(j.slice(0,8)),300)}
+}
+</script>
+</body>
+</html>
