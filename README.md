@@ -2,6 +2,11 @@
 
 A dice battle prototype: roll in public, take turns placing dice into a five-slot lane, and resolve the lanes slot by slot. Play against the CPU or a friend online.
 
+The game has two modes, switched with the tabs under the title:
+
+- **Solo:** tap to roll your dice for points, open packs to collect new faces, build your dice from the faces you own, and fight bosses. Progress is saved in your browser.
+- **PvP:** play against the CPU or a friend online.
+
 ## Deploy to GitHub Pages
 
 1. Create a new repository (for example `roll-battles`) and upload these files to the root of the `main` branch:
