@@ -24,19 +24,27 @@ button{font:inherit;color:inherit}
 <body>
 
 <style>
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1000px;margin:0 auto;padding:20px 16px 8px}
-h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-weight:800}
-header p{margin:4px 0 0;color:var(--mute)}
-.hbtns{display:flex;gap:8px;flex-wrap:wrap}
-.lp{color:var(--mute);font-weight:600;align-self:center}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header.top{flex:none;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 14px;max-width:1000px;width:100%;margin:0 auto}
+.brand{font-size:20px;font-weight:800;white-space:nowrap}
+.sub{color:var(--mute);font-weight:600;font-size:14px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;gap:6px;margin-left:auto}
+.chip{background:rgba(0,0,0,.28);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--mute);white-space:nowrap}.chip b{color:var(--gold);font-size:16px}.chip.dust b{color:#d0a6ff}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.lp{color:var(--mute);font-weight:600;align-self:center;font-size:14px}
+body[data-app=match] .app-only,body:not([data-app=match]) .match-only{display:none!important}
+body[data-kind=boss] .pvp-only,body[data-kind=chal] .pvp-only{display:none!important}
 </style>
-<header>
-  <div><h1>Roll Battles</h1><p id="subtitle">PvP prototype: you against the CPU</p><nav class="modes" role="tablist" aria-label="Mode"><button role="tab" data-mode="solo">Solo</button><button role="tab" data-mode="pvp">PvP</button></nav></div>
-  <div class="hbtns"><span class="lp pvp-only" id="lp">Session 0 LP</span><span class="lp pvp-only" id="netchip" hidden></span><button class="btn ghost pvp-only" id="b-online" data-act="online">Play online</button><button class="btn ghost pvp-only" id="b-leave" data-act="leave" hidden>Leave</button><button class="btn ghost boss-only" data-act="s-bossback">Leave boss fight</button><button class="btn ghost" data-act="loadout">Loadout</button><button class="btn ghost pvp-only" data-act="settings">Settings</button><button class="btn pvp-only" data-act="new">New match</button></div>
+<header class="top">
+  <span class="brand">Roll Battles</span><span class="sub" id="subtitle"></span>
+  <div class="chips app-only"><span class="chip"><b id="h-pts">0</b> points</span><span class="chip dust"><b id="h-dust">0</b> dust</span></div>
+  <div class="hbtns match-only"><span class="lp pvp-only" id="lp">Session 0 LP</span><span class="lp" id="netchip" hidden></span><button class="btn ghost sm" id="b-online" data-act="p-online" hidden>Play online</button><button class="btn ghost sm" data-act="info">Log and rules</button><button class="btn ghost sm pvp-only" data-act="settings">Settings</button><button class="btn sm pvp-only" data-act="new">New match</button><button class="btn ghost sm" id="b-leave" data-act="leave" hidden>Leave online</button><button class="btn ghost sm" data-act="m-leave">Leave</button></div>
 </header>
 
 <style>
-main{max-width:1000px;margin:0 auto;padding:0 16px 32px}
+main{max-width:780px;margin:0 auto;padding:4px 12px 14px}
 .score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin:8px 0 14px}
 .who{border-radius:16px;padding:10px 14px;background:rgba(0,0,0,.22)}
 .who.c{border-left:6px solid var(--cpu)}.who.p{border-right:6px solid var(--you);text-align:right}
@@ -50,64 +58,80 @@ main{max-width:1000px;margin:0 auto;padding:0 16px 32px}
 @media(max-width:560px){.who h2{font-size:16px}.mid strong{font-size:17px}}
 </style>
 <style>
-.modes{display:flex;gap:4px;margin-top:10px;background:rgba(0,0,0,.25);border-radius:14px;padding:4px;width:max-content}
-.modes button{min-height:40px;padding:0 18px;border:0;border-radius:10px;background:none;color:var(--mute);font-weight:700;cursor:pointer}
-.modes button[aria-selected="true"]{background:var(--ink);color:#3a0e18}
-body[data-app=solo] .pvp-only,body[data-app=boss] .pvp-only{display:none!important}
-body:not([data-app=boss]) .boss-only{display:none!important}
-#solo{max-width:1000px;margin:0 auto;padding:0 16px 32px}
-.sstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
-.sstat{background:rgba(0,0,0,.22);border-radius:14px;padding:8px 14px;display:grid}
-.sstat span{color:var(--mute);font-size:14px}.sstat b{font-size:20px}.sstat.big1 b{font-size:28px;color:var(--gold)}
-.stabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;border-bottom:2px solid var(--line)}
-.stabs button{min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:none;color:var(--mute);font-weight:700;cursor:pointer}
-.stabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
-.stable{position:relative;padding-top:18px;padding-bottom:18px}
-.slane{max-width:640px;margin:14px auto 30px}
-.sslot{position:relative;background:none;border:0;padding:0;aspect-ratio:1;border-radius:16%;color:inherit;cursor:default}
-.sslot.mov{cursor:grab;touch-action:none}.sslot.sel .die{transform:translateY(-6px);box-shadow:0 0 0 4px var(--you),0 10px 0 rgba(0,0,0,.35)}
-.sslot.hot .die{box-shadow:0 0 0 4px var(--gold),0 6px 0 rgba(0,0,0,.35)}.sslot.dragging{opacity:.3}
-.sslot.land .die{animation:land .3s ease-out}
-.kept{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;background:#a9bbff;color:#141a33;border-radius:999px;padding:0 7px}
-.sstatus{text-align:center;font-size:17px;font-weight:600;min-height:52px}.sstatus small{display:block;font-weight:400;color:var(--mute);font-size:15px;max-width:620px;margin:2px auto 0}
-.sstatus .pv{color:var(--gold);font-size:22px}
-.sroll{gap:10px;flex-wrap:wrap}
-.sfloat{position:absolute;left:50%;top:-6px;z-index:3;transform:translate(-50%,0);font-size:40px;font-weight:800;color:var(--gold);opacity:0;pointer-events:none;text-shadow:0 3px 0 rgba(0,0,0,.4)}
-.sfloat.go{animation:pop 1s ease-out}
-@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px) scale(1)}}
-.shist{text-align:center;color:var(--mute);font-size:14px;margin:6px 0 0}.shist span{display:inline-block;margin:0 3px}.shist .sp{color:var(--gold);font-weight:700}
-.pity{background:rgba(0,0,0,.22);border-radius:14px;padding:10px 14px;margin-bottom:12px;display:grid;gap:4px}.pity .bar b{background:#d0a6ff}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:12px}
-.pcard{background:rgba(0,0,0,.22);border-radius:16px;padding:14px 16px;border-top:6px solid var(--line)}
-.pcard h3{margin:0;font-size:20px}.pcard p{margin:6px 0;color:var(--mute);font-size:15px}.pcard .pcost{color:var(--gold);font-weight:700;font-size:18px}
-.p-bronze{border-top-color:#c98a52}.p-silver{border-top-color:#cfd6e0}.p-gold{border-top-color:#e6b450}
-.podds{font-size:14px!important}
-.pfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
-.pface{display:grid;justify-items:center;gap:4px;align-content:start;background:rgba(0,0,0,.25);border:2px solid var(--line);border-radius:16px;padding:12px 8px;color:var(--ink);cursor:pointer;animation:deal .45s both var(--d);font:inherit;text-align:center}
-.pface .die{width:64px}.pface .die b{font-size:26px}
+#views{flex:1;min-height:0;position:relative}
+#views-app,#pvp{position:absolute;inset:0;overflow-y:auto}
+.view{max-width:620px;margin:0 auto;padding:4px 14px 12px;height:100%;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+#views-app{overflow:hidden}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:#240a10;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{min-height:54px;border:0;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;gap:0;padding:4px 0}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button[aria-selected="true"]{color:var(--gold)}
+body[data-app=match] .tabbar{display:none}
+.rtop{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.psel{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}
+.psel select,.form select{font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#1b0a0f;color:var(--ink);padding:0 8px}
+.rbonus{font-size:14px;color:var(--mute)}.rbonus.on{color:var(--gold);font-weight:600}
+.rtable{position:relative;padding:14px 12px 10px;flex:1;display:flex;flex-direction:column;justify-content:center;max-height:440px}
+#v-roll .plane{max-width:460px;width:100%;margin:6px auto 24px}
+.pslot{position:relative;aspect-ratio:1}
+.res.idle{color:var(--mute);font-weight:600}
+.rres{text-align:center;font-size:17px;min-height:26px}.rres .gold,.gold{color:var(--gold)}.warn{color:var(--bad)}
+.rtable .rollwrap{margin:10px 0 4px}.rtable .btn.roll{min-width:180px}
+.pfloat{position:absolute;left:50%;top:4px;transform:translateX(-50%);font-size:34px;font-weight:800;color:var(--gold);opacity:0;pointer-events:none;z-index:3;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.pfloat.go{animation:pop 1s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.shist{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 0}
+.rnote,.hint{color:var(--mute);font-size:14px;margin:0;text-align:center}
+.seg{display:flex;gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--ink);color:#3a0e18}
+.pbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex:none}
+.pchip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:none;color:var(--ink);font:600 15px Rubik,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pchip i{font-style:normal;font-size:12px;color:var(--gold);margin-left:4px}
+.pchip.on{background:var(--ink);color:#3a0e18;border-color:var(--ink)}.pchip.on i{color:#8a5d10}.pchip.add{border-style:dashed;color:var(--mute)}
+.pslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:none}
+.pslotc{position:relative;display:grid;justify-items:center;gap:2px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:6px 4px 4px;color:var(--mute);cursor:pointer;font:600 13px Rubik,system-ui,sans-serif;min-height:64px}
+.pslotc.on{border-color:var(--you);background:rgba(53,208,192,.14)}
+.pslotc .empty{display:grid;place-items:center;height:40px;color:var(--mute)}
+.dmini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;width:100%;max-width:66px}
+.dmini .die{border-radius:20%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}.dmini .die b{font-size:11px}.dmini .die b.w{font-size:6px;letter-spacing:-.02em}.dmini .die i{display:none}.dmini .die svg{width:62%}
+.pacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:none}.pacts .mbtn{min-height:38px;font-size:14px}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:120px;align-content:start;padding:2px}
+.dcardm{display:grid;justify-items:center;gap:4px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:8px 6px;color:var(--ink);cursor:pointer;font:600 13px Rubik,system-ui,sans-serif}
+.dcardm.inp{border-color:rgba(53,208,192,.45)}.dcardm .dtag{color:var(--mute);font-size:12px}
+.dcardm.newd{border:2px dashed var(--line);background:none;color:var(--mute);align-content:center;min-height:90px}.dcardm.newd span{font-size:28px;line-height:1;color:var(--ink)}
+.pity{background:rgba(0,0,0,.22);border-radius:12px;padding:8px 12px;display:grid;gap:4px;font-size:14px;color:var(--mute)}.pity .bar b{background:#d0a6ff}
+.packs{display:grid;gap:8px}
+.pk{display:flex;align-items:center;gap:10px;justify-content:space-between;background:rgba(0,0,0,.22);border-radius:14px;padding:10px 14px;border-left:6px solid var(--line)}
+.pk h3{margin:0;font-size:18px}.pk p{margin:2px 0 0;font-size:14px;color:var(--mute)}.pk .btn{min-width:96px}
+.p-bronze{border-left-color:#c98a52}.p-silver{border-left-color:#cfd6e0}.p-gold{border-left-color:#e6b450}
+.skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:0;align-content:start}
+.skc{display:grid;justify-items:center;gap:3px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 6px;text-align:center;font-size:14px}
+.skc .die{width:46px}.skc .die b{font-size:20px}.skc .mbtn{min-height:36px;padding:0 10px;font-size:14px}.owned{color:var(--you);font-weight:600;font-size:14px}
+.pfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.pface{display:grid;justify-items:center;gap:3px;align-content:start;background:rgba(0,0,0,.25);border:2px solid var(--line);border-radius:14px;padding:10px 6px;color:var(--ink);cursor:pointer;animation:deal .45s both var(--d);font:inherit;text-align:center}
+.pface .die{width:56px}.pface .die b{font-size:24px}
 .pface.r-R{border-color:#7fbfff}.pface.r-E{border-color:#d0a6ff;box-shadow:0 0 18px rgba(208,166,255,.35)}
-.pface:hover:not(:disabled){transform:translateY(-3px)}.pface.won{border-color:var(--you);background:rgba(53,208,192,.14)}.pface.gone{opacity:.45}
-.pface .cdesc{font-size:13px;color:var(--mute);line-height:1.3}.pdust{color:#d0a6ff;font-weight:700;font-size:14px}
+.pface.won{border-color:var(--you);background:rgba(53,208,192,.14)}.pface.gone{opacity:.45}
+.pface .cdesc{font-size:12px;color:var(--mute);line-height:1.3}.pdust{color:#d0a6ff;font-weight:700;font-size:13px}.cown{font-size:12px;color:var(--mute)}
 @keyframes deal{from{opacity:0;transform:translateY(14px) rotateY(80deg)}to{opacity:1;transform:none}}
-@media(max-width:520px){.pfaces{grid-template-columns:1fr}.pface{grid-template-columns:64px 1fr;justify-items:start;text-align:left}.pface .die{grid-row:span 4}}
-.clist{display:grid;gap:8px;margin-top:10px}
-.crow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(0,0,0,.22);border-radius:14px;padding:8px 12px}
-.crow .die{width:52px}.crow .die b{font-size:22px}.crow.none{opacity:.55}
-.cinfo{display:grid;gap:1px}.cinfo .tier{margin-left:6px}.cdesc{color:var(--mute);font-size:14px}.cown{font-size:13px;color:var(--ink)}
-.cbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-@media(max-width:560px){.crow{grid-template-columns:44px minmax(0,1fr)}.crow .die{width:44px}.cbtns{grid-column:1/-1;justify-content:flex-start}}
-.blist{display:grid;gap:10px;margin-top:10px}
-.bcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:rgba(0,0,0,.22);border-radius:16px;padding:12px 14px}
-.bcard h3{margin:0;font-size:19px}.bcard p{margin:2px 0;color:var(--mute)}.bcard.lockd{opacity:.55}
-.bdice{display:flex;gap:4px}.bdice .die{width:40px}.bdice .die b{font-size:17px}.bdice .die i{display:none}.bdice .die svg{width:60%}
-@media(max-width:620px){.bcard{grid-template-columns:1fr}}
-.eface.na{opacity:.3}.eface .cnt{display:block;font-size:12px;color:var(--mute);font-weight:600}
+#views-app .clist,#views-app .blist{grid-template-columns:minmax(0,1fr)}
+.clist,.blist{display:grid;gap:6px;overflow-y:auto;flex:1;min-height:0;align-content:start}
+.crow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(0,0,0,.22);border-radius:12px;padding:6px 10px}
+.crow .die{width:40px}.crow .die b{font-size:18px}.crow .die b.w{font-size:9px}.crow.none{opacity:.55}
+.cinfo{display:grid;font-size:15px}.cinfo .tier{margin-left:4px}
+.cbtns{display:flex;gap:6px}.cbtns .mbtn{min-height:36px;padding:0 10px;font-size:13px}
+.bc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(0,0,0,.22);border-radius:14px;padding:10px 12px}
+.bc.lockd{opacity:.5}.binfo{display:grid;gap:1px;font-size:14px;color:var(--mute)}.binfo b{color:var(--ink);font-size:16px}
+.bdice{display:flex;gap:3px}.bdice .die{width:30px}.bdice .die b{font-size:13px}.bdice .die i{display:none}.bdice .die svg{width:62%}.bdice .die b.w{font-size:7px}
+.cnum{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800}.cnum.done{background:var(--you);color:#062520}
+.pvpm{display:grid;gap:8px}
+.prep h2{margin-bottom:2px}.prep{display:flex;flex-direction:column;gap:8px}.prep .dlist{max-height:30vh}
+.eface.na{opacity:.3}.eface .cnt{display:block;font-size:11px;color:var(--mute);font-weight:600}
+@media(max-width:400px){.pk{padding:8px 10px}.pk h3{font-size:16px}.bc{padding:8px 10px;gap:8px}.bdice{display:none}.bc.boss{grid-template-columns:minmax(0,1fr) auto}}
 </style>
-<section id="solo" hidden aria-label="Solo">
-  <div class="sstats" id="sstats"></div>
-  <nav class="stabs" role="tablist" aria-label="Solo sections"><button role="tab" data-stab="roll">Roll</button><button role="tab" data-stab="packs">Packs</button><button role="tab" data-stab="coll">Collection</button><button role="tab" data-stab="boss">Bosses</button></nav>
-  <div id="sbody"></div>
-</section>
+<div id="views">
+<div id="views-app"><section class="view" id="v-roll" aria-label="Roll"></section><section class="view" id="v-load" aria-label="Loadout" hidden></section><section class="view" id="v-shop" aria-label="Shop" hidden></section><section class="view" id="v-battle" aria-label="Battle" hidden></section></div>
 <main id="pvp">
 <section class="score" aria-label="Scoreboard">
   <div class="who c" id="sc-c"></div>
@@ -228,6 +252,7 @@ body:not([data-app=boss]) .boss-only{display:none!important}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 </style>
 <section class="panels">
+  <div class="pclose"><b>Log and rules</b><button class="btn ghost sm" data-act="info">Close</button></div>
   <div class="panel"><h3>Match log</h3><ul class="log" id="log"></ul></div>
   <div class="panel"><h3>Loadouts</h3><p id="ld-note" style="margin:0 0 8px;color:var(--mute);font-size:15px"></p><div id="loadout"></div></div>
   <div class="panel rules">
@@ -242,6 +267,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   </div>
 </section>
 </main>
+</div>
+<nav class="tabbar app-only" aria-label="Sections"><button data-tab="roll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></svg>Roll</button><button data-tab="load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Loadout</button><button data-tab="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button><button data-tab="battle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M15 5h4v4"/><path d="M19 19 5 5M5 9V5h4"/></svg>Battle</button></nav>
 
 <style>
 .modal{position:fixed;inset:0;background:rgba(10,2,5,.7);display:grid;place-items:center;padding:16px;z-index:10}
@@ -310,6 +337,17 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .lfoot .mbtns{margin-top:0}
 .emsg{color:var(--you)!important;font-weight:600}
 .form h4{grid-column:1/-1;margin:8px 0 0;color:var(--ink);font-size:16px}
+#pvp .score{margin:2px 0 8px;gap:8px}.who{padding:6px 10px;border-radius:12px}.who h2{font-size:15px}.who .m{font-size:13px}.who .bar{height:8px;margin-top:3px}
+.mid{padding:2px}.mid strong{font-size:15px}.mid div{font-size:12px}.stake{font-size:13px;padding:1px 8px}
+#pvp .table{border-width:6px;border-radius:20px;padding:6px 10px;box-shadow:inset 0 0 30px rgba(0,0,0,.45),0 6px 0 #12050a}
+#pvp .tray{min-height:50px;margin:2px 0;gap:6px}#pvp .tdie{width:min(52px,14vw);font-size:12px}
+#pvp .lane{max-width:min(420px,100%);gap:8px}#pvp .row{margin:4px auto 2px;font-size:13px;max-width:420px}#pvp .row b{font-size:20px}
+#pvp .vs{margin:6px auto;font-size:12px;max-width:420px}#pvp .label{font-size:13px;margin:0}#pvp .rollwrap{margin:6px 0}
+#pvp .actions{margin:8px 0 0;gap:8px}#pvp .status{font-size:15px;flex-basis:200px}#pvp .status small{font-size:13px}#pvp .abtns .btn{min-height:42px}
+#pvp .panels{display:none}
+.pclose{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:18px}
+body.info #pvp .panels{display:grid;position:fixed;left:8px;right:8px;top:8px;bottom:8px;overflow:auto;z-index:9;background:#2a0c14;border:2px solid var(--line);border-radius:18px;padding:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-content:start}
+@media(max-height:700px){#pvp .label{display:none}#pvp .who .m:last-child{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <div class="modal" id="modal" hidden><div class="card" id="mcard" role="dialog" aria-modal="true"></div></div>
@@ -594,6 +632,7 @@ function skipRes(){
 }
 function finishRound(){
   if(G.phase!=='resolve')return;
+  if(G.chal){chalDone();return}
   const {p,c}=G.res,rw=p>c?'p':c>p?'c':null,w=applyRound(G,p,c);
   G.lastRound={p,c,rw};G.bonusRR=G.res.rr||{p:0,c:0};
   log(rw?`${WIN(rw)} round ${G.round}, ${Math.max(p,c)} to ${Math.min(p,c)}.`:`Round ${G.round} is a tie at ${p}.`,'head');
@@ -685,7 +724,8 @@ function skCls(k,v,un){k=normSkin(k);const key=k+'-'+v+(un?'-u':'');if(!(key in 
   const ink=un?((skDone[k+'-'+v]||(skGen(k,v),skDone[k+'-'+v])||{}).ink||SKFALL[k]):r&&r.ink;
   return (r?`sk sk-${key} ink-${ink}`:`sk skf-${k} ink-${SKFALL[k]}`)+an+(un?` l3 g-${k}`:'')}
 function rndSkins(n){return Array.from({length:n},()=>{const r=Math.random();return r<.2?'classic':r<.5?'swirl':r<.72?'metal':r<.84?'galaxy':r<.94?'gem':'ember'})}
-function skinOf(s,d){if(s==='c'&&S.oppStd)return null;let k=G&&G.skin&&G.skin[s]&&G.skin[s][d];k=k&&normSkin(k);return k&&k!=='classic'&&SKD[k]?{k,v:d%3}:null}
+function skParse(s,d){if(!s||s==='classic')return null;const [b,v]=String(s).split('-');const k=normSkin(b);return k&&k!=='classic'&&SKD[k]?{k,v:v!=null&&v!==''?(+v||0)%3:(d||0)%3}:null}
+function skinOf(s,d){if(s==='c'&&S.oppStd)return null;return skParse(G&&G.skin&&G.skin[s]&&G.skin[s][d],d)}
 
 
 /* ---------- live lighting for 3D dice: one light, each face shaded by where it points ---------- */
@@ -727,7 +767,7 @@ function render(){
   $('#lp').textContent=`Session ${sessionLP>0?'+':''}${sessionLP} LP`;
   $('#sc-c').innerHTML=whoHTML('c');$('#sc-p').innerHTML=whoHTML('p');
   const cube=!S.doubleOn?'Double off':G.doublesUsed>=S.maxDoubles?'×2 used':G.cube?`Only ${G.cube==='p'?'you':NAME.c} can redouble`:'Either side can offer ×2';
-  $('#mid').innerHTML=G.boss?`<strong>Round ${G.round}</strong><span class="stake">Boss</span><div>It lays out its lane first</div>`:`<strong>Round ${G.round}</strong><span class="stake">${S.stake*G.mult} LP</span><div>${cube}</div>`;
+  $('#mid').innerHTML=G.chal?`<strong>Challenge</strong><span class="stake">Deal ${G.chal.hp}</span><div>${G.first==='p'?'You act':'Bot acts'} first</div>`:G.boss?`<strong>Round ${G.round}</strong><span class="stake">Boss</span><div>It lays out its lane first</div>`:`<strong>Round ${G.round}</strong><span class="stake">${S.stake*G.mult} LP</span><div>${cube}</div>`;
   const myTurn=G.phase==='place'&&turn()==='p';
   for(const s of ['p','c']){
     const pre=G.phase==='ready'||G.phase==='rolling';
@@ -767,22 +807,23 @@ function render(){
   }else if(G.phase==='offer'){st=G.offerBy==='p'?`You offered ×2. Waiting for ${NAME.c}…`:`${NAME.c} offers ×2 stakes.`}
   else if(G.phase==='resolve'){st=`Resolving slot ${Math.max(1,G.step+1)} of ${ND()}`}
   else if(G.phase==='roundEnd'){const l=G.lastRound;st=l.rw?`${uWIN(l.rw)} round ${G.round}, ${Math.max(l.p,l.c)} to ${Math.min(l.p,l.c)}. ${uTAKE(oth(l.rw))} ${Math.abs(l.p-l.c)} damage.`:`Tie at ${l.p}. No damage.`}
-  else if(G.phase==='over'){st=`${uWIN(G.result.w)} the match.`;sub=`${G.result.d>0?'+':''}${G.result.d} LP`}
+  else if(G.phase==='over'){if(G.chal){st=G.result.w==='p'?'Solved!':'Not solved.';sub=`${G.res.p} to ${G.res.c}`}else{st=`${uWIN(G.result.w)} ${G.boss?'the fight':'the match'}.`;sub=G.boss?'':`${G.result.d>0?'+':''}${G.result.d} LP`}}
   if(S.showOdds&&!ONLINE&&G.odds!=null&&G.phase==='place')sub+=` Your estimated win chance: ${Math.round(G.odds*100)}%.`;
   $('#status').innerHTML=st+(sub?`<small>${sub}</small>`:'');
   const rr=$('#b-rr'),dbl=$('#b-dbl');
-  rr.hidden=G.phase!=='place';rr.textContent=`Reroll (${G.rerolls.p})`;
+  rr.hidden=G.phase!=='place'||!!G.chal;rr.textContent=`Reroll (${G.rerolls.p})`;
   rr.disabled=!(myTurn&&G.sel!=null&&G.rerolls.p>0);
-  dbl.hidden=!!G.boss||!S.doubleOn||G.phase!=='place';dbl.textContent=`Offer ×2 (${S.stake*G.mult*2} LP)`;dbl.disabled=!canOffer('p');
+  dbl.hidden=!!G.boss||!!G.chal||!S.doubleOn||G.phase!=='place';dbl.textContent=`Offer ×2 (${S.stake*G.mult*2} LP)`;dbl.disabled=!canOffer('p');
   $('#b-skip').hidden=G.phase!=='resolve'||isGuest();
-  const nx=$('#b-next');nx.hidden=!(G.phase==='roundEnd'||(G.phase==='over'&&!G.boss));nx.textContent=G.phase==='over'?'New match':'Next round';
+  const nx=$('#b-next');nx.hidden=!!G.chal||!(G.phase==='roundEnd'||(G.phase==='over'&&!G.boss));nx.textContent=G.phase==='over'?'New match':'Next round';
   const lg=$('#log');lg.innerHTML=G.log.map(l=>`<li class="${l.cls}">${l.m}</li>`).join('');lg.scrollTop=lg.scrollHeight;
-  $('#lane-name-c').textContent=ONLINE&&ONLINE.conn?`${ONLINE.oppRaw}'s lane`:'CPU lane';
-  $('#subtitle').textContent=G.boss?`Boss fight: ${G.boss.name}`:ONLINE&&ONLINE.conn?`Online match against ${ONLINE.oppRaw}`:'PvP prototype: you against the CPU';
+  $('#lane-name-c').textContent=ONLINE&&ONLINE.conn?`${ONLINE.oppRaw}'s lane`:G.boss||G.chal?`${NAME.c}'s lane`:'CPU lane';
+  if(ONLINE&&ONLINE.conn&&APP!=='match')setView('match','pvp');
+  if(APP==='match')$('#subtitle').textContent=G.chal?`Challenge: ${G.chal.name}`:G.boss?`Boss: ${G.boss.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
   netSync();
   const one=s=>G.load[s].map((die,d)=>`<div class="lrow"><span>D${d+1}</span><div class="mini" style="--f:${die.length}">${die.map(x=>dieHTML(x,skinOf(s,d))).join('')}</div></div>`).join('');
   const on=!!(ONLINE&&ONLINE.conn);
-  $('#ld-note').textContent=G.boss?'Your solo loadout against the boss\'s dice.':on?'Each player brings their own loadout.':(S.useCustom?'Your custom loadout. ':'Random loadout. ')+(S.mirror?'The CPU uses the same dice.':'The CPU has its own random dice.');
+  $('#ld-note').textContent=G.chal?'The challenge sets both sides\' faces.':G.boss?'Your solo loadout against the boss\'s dice.':on?'Each player brings their own loadout.':(S.useCustom?'Your custom loadout. ':'Random loadout. ')+(S.mirror?'The CPU uses the same dice.':'The CPU has its own random dice.');
   $('#loadout').innerHTML=S.mirror&&!on&&!G.boss?one('p'):`<p style="margin:4px 0;color:var(--you)">Yours</p>${one('p')}<p style="margin:10px 0 4px;color:var(--cpu)">${on||G.boss?NAME.c:'CPU'}</p>${one('c')}`;
 }
 $('#legend').innerHTML=[
@@ -809,7 +850,7 @@ function showOffer(){
 }
 function showOver(){
   const r=G.result;
-  openModal(`<h2>${uWIN(r.w)} the match</h2><div class="big" style="color:${r.d>0?'var(--you)':'var(--cpu)'}">${r.d>0?'+':''}${r.d} LP</div><p>${r.why==='fold'?`${NAME[oth(r.w)]} ${oth(r.w)==='p'?'folded':'folded'} to the double.`:`Decided after ${G.round} round${G.round>1?'s':''}${G.mult>1?' at ×'+G.mult+' stakes':''}.`}</p><p>Session total: ${sessionLP>0?'+':''}${sessionLP} LP</p><div class="mbtns"><button class="btn you" data-act="new">Rematch</button><button class="btn ghost" data-act="loadout">Edit loadout</button><button class="btn ghost" data-act="close">Close</button></div>`);
+  openModal(`<h2>${uWIN(r.w)} the match</h2><div class="big" style="color:${r.d>0?'var(--you)':'var(--cpu)'}">${r.d>0?'+':''}${r.d} LP</div><p>${r.why==='fold'?`${NAME[oth(r.w)]} ${oth(r.w)==='p'?'folded':'folded'} to the double.`:`Decided after ${G.round} round${G.round>1?'s':''}${G.mult>1?' at ×'+G.mult+' stakes':''}.`}</p><p>Session total: ${sessionLP>0?'+':''}${sessionLP} LP</p><div class="mbtns"><button class="btn you" data-act="new">Rematch</button><button class="btn ghost" data-act="p-cpu">Change dice</button><button class="btn ghost" data-act="m-leave">Back to menu</button></div>`);
 }
 function openSettings(){
   const f=FIELDS.map(x=>{
@@ -843,7 +884,7 @@ function savePresets(a){try{localStorage.setItem('rb-presets',JSON.stringify(a))
 const six=die=>{const d=die.slice(0,6);while(d.length<6)d.push({t:'num',v:1});return d};
 function stat(die){const n=die.filter(f=>f.t==='num'),m=die.filter(f=>f.t==='mult2'||f.t==='total2').length,a=die.length-n.length-m;
   return `${n.length?'numbers avg '+(n.reduce((x,f)=>x+f.v,0)/n.length).toFixed(1):'no numbers'}<br>${m} multiplier${m===1?'':'s'} · ${a} abilit${a===1?'y':'ies'}`}
-const edSkin=d=>{let k=ES&&ES.skins&&ES.skins[d];k=k&&normSkin(k);return k&&k!=='classic'&&SKD[k]?{k,v:d%3}:null};
+const edSkin=d=>skParse(ES&&ES.skins&&ES.skins[d],d);
 function cubeHTML(die,id,tag,cls='',sty='',dn=0){return `<div class="c3 ${cls}" id="${id}" style="${sty}">${die.map((f,i)=>`<${tag} class="c3f ${tag==='button'&&ES.f===i?'on':''}" data-side="${i}" ${tag==='button'?`data-ef="${i}" aria-label="${SIDE[i]} face: ${fname(f)}"`:''}>${dieHTML(f,edSkin(dn),1)}</${tag}>`).join('')}</div>`}
 // each die keeps its orientation as a matrix, so drags turn it freely in every direction (trackball style)
 const rotM=r=>r.m||(r.m=new DOMMatrix(`rotateX(${r.x}deg) rotateY(${r.y}deg)`));
@@ -855,7 +896,7 @@ function openLoadout(){
   ES={skins:E.map((_,i)=>src[i]||'classic'),view:'grid',d:0,f:4,folded:false,cpu:S.mirror?'mirror':'random',msg:'',rot:E.map((_,i)=>({x:-24,y:30+i*24}))};
   renderEditor(true);
 }
-function footHTML(){if(ES.solo)return `<div class="lfoot">${ES.msg?`<p class="emsg">${ES.msg}</p>`:''}<div class="mbtns"><button class="btn you" data-eact="ssave">Save solo loadout</button><button class="btn ghost" data-act="close">Cancel</button></div></div>`;return `<div class="lfoot">${ES.msg?`<p class="emsg">${ES.msg}</p>`:''}<div class="mbtns"><button class="btn you" data-eact="start">Save and start a new match</button><button class="btn ghost" data-eact="userandom">Use random loadouts</button><button class="btn ghost" data-act="close">Cancel</button></div></div>`}
+function footHTML(){if(ES.single)return `<div class="lfoot"><div class="mbtns"><button class="btn you" data-act="p-esave">Save die</button><button class="btn ghost" data-act="p-ecancel">Cancel</button><button class="btn ghost" data-act="p-edel" ${inPreset(ES.single)?'disabled title="Remove it from every preset first"':''}>Delete die</button></div>${inPreset(ES.single)?'<p class="estat">This die is in a preset, so it can\'t be deleted.</p>':''}</div>`;return `<div class="lfoot">${ES.msg?`<p class="emsg">${ES.msg}</p>`:''}<div class="mbtns"><button class="btn you" data-eact="start">Save and start a new match</button><button class="btn ghost" data-eact="userandom">Use random loadouts</button><button class="btn ghost" data-act="close">Cancel</button></div></div>`}
 function gridHTML(){
   const pr=presets();
   return `<div class="lhead"><h2>${ES.solo?'Solo loadout':'Your loadout'}</h2><p>${E.length} dice. Drag a die to turn it, tap it to edit its faces.${ES.solo?' You can only use faces you own. Buy more dice in Packs.':''}</p></div>
@@ -867,11 +908,11 @@ function gridHTML(){
 }
 function editHTML(){
   const d=ES.d,die=E[d],f=die[ES.f];
-  return `<div class="lhead"><button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button></div>
+  return `<div class="lhead">${ES.single?`<h2>Edit die #${ES.single}</h2>`:`<button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button>`}</div>
   <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
   <p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
-  <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${palList().map((x,i)=>{if(!ES.solo)return `<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`;const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok?'':'disabled'} aria-label="Set to ${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}<span class="cnt">${k?Math.max(0,av)+' left':'free'}</span></button>`}).join('')}</div>${ES.solo?`<p class="estat" style="text-align:center">${fname(f)}: ${stxt(f)}</p>`:''}
-  <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div><p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>
+  <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${palList().map((x,i)=>{if(!ES.solo)return `<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`;const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok?'':'disabled'} aria-label="Set to ${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}<span class="cnt">${k?Math.max(0,av)+' left':'free'}</span></button>`}).join('')}</div>${ES.solo?`<p class="estat" style="text-align:center">${fname(f)}: ${ptxt(f)}</p>`:''}
+  <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${ES.single?[{id:'classic',n:'Classic',t:'Common'}].concat(SKV.filter(x=>SO.owned[x.id])).map(x=>{const on=(ES.skins[0]||'classic')===x.id;return `<button class="skb ${on?'on':''}" data-eskin="${x.id}" aria-pressed="${on}">${dieHTML({t:'num',v:6},x.id==='classic'?null:{k:x.k,v:x.v})}${x.n}<span class="tier t-${x.t}">${x.id==='classic'?'Free':CW[x.v]}</span></button>`}).join(''):SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div>${ES.single?'<p class="estat" style="text-align:center;margin:0">Buy more skins in the Shop.</p>':''}${ES.single?'':'<p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>'}
   <div class="mbtns"><button class="mbtn" data-eact="fold">${ES.folded?'Unfold to edit':'Fold into a cube'}</button>${ES.solo?'':`<button class="mbtn" data-eact="rand">Randomize this die</button><button class="mbtn" data-eact="del" ${E.length<=3?'disabled':''}>Remove this die</button>`}</div>
   <p class="estat" style="text-align:center">${stat(die).replace('<br>',' · ')}</p>${footHTML()}`;
 }
@@ -881,7 +922,7 @@ function applyNet(){
 }
 function renderEditor(first,entering,mode){
   const y=card.scrollTop;
-  if(ES.view==='edit')ES.s=Math.max(52,Math.min(88,Math.floor((card.clientWidth||600)-60)/4-10));
+  if(ES.view==='edit')ES.s=Math.max(46,Math.min(88,Math.floor(((modal.hidden?0:card.clientWidth)||Math.min(innerWidth-32,920))-64)/4-10));
   ES.anim=entering||mode==='fold';ES.init=ES.anim?(mode==='fold'?ES.folded:false):!ES.folded;
   const h=ES.view==='grid'?gridHTML():editHTML();
   if(first)openModal(h,true);else card.innerHTML=h;
@@ -1022,6 +1063,7 @@ card.addEventListener('click',e=>{
   if(t.dataset.pal!=null){const nf=palList()[+t.dataset.pal];if(ES.solo&&nf.t!=='blank'&&edAvail(fkey(nf))<=0&&fkey(E[ES.d][ES.f])!==fkey(nf))return;E[ES.d][ES.f]=clone(nf);ES.f=NETORD[(NETORD.indexOf(ES.f)+1)%6];renderEditor();return}
   const a=t.dataset.eact,d=+t.dataset.d;
   if(a==='fold'){ES.folded=!ES.folded;if(ES.folded)ES.nrot={x:-24,y:-32};renderEditor(false,false,'fold');return}
+  if(ES.single&&(a==='back'||a==='prev'||a==='next'))return;
   if(a==='back'){ES.rot[ES.d]={x:-24,y:30};ES.view='grid';renderEditor(false,true);return}
   if(a==='prev'||a==='next'){openDie((ES.d+(a==='next'?1:E.length-1))%E.length);return}
   if(a==='rand')E[ES.d]=E[ES.d].map(rndFace);
@@ -1030,7 +1072,6 @@ card.addEventListener('click',e=>{
   else if(a==='randall'){E=makeLoadout(E.length,6);ES.skins=rndSkins(E.length)}
   else if(a==='psave'){const pr=presets();pr[d]={dice:clone(E),skins:ES.skins.slice()};savePresets(pr);ES.msg=`Saved to slot ${d+1}.`}
   else if(a==='pload'){const pr=presets();if(pr[d]){const x=pr[d],dd=Array.isArray(x)?x:x.dice;E=clone(dd).map(six);ES.skins=E.map((_,i)=>(!Array.isArray(x)&&x.skins&&x.skins[i])||'classic');ES.rot=E.map((_,i)=>({x:-24,y:30+i*24}));ES.msg=`Loaded slot ${d+1}.`}}
-  else if(a==='ssave'){SO.dice=clone(E);SO.skins=ES.skins.slice();SO.keep={};saveSO();stopSpin();E=null;card.classList.remove('sheet');closeModal();SR.phase='ready';SR.rolled=[];SR.order=[];SR.res=null;renderSolo();return}
   else if(a==='start'){S.custom=clone(E);S.customSkins=ES.skins.slice();S.useCustom=true;S.mirror=ES.cpu==='mirror';saveS();stopSpin();E=null;card.classList.remove('sheet');if(isGuest()){closeModal();act('new',myLoadoutMsg())}else newMatch();return}
   else if(a==='userandom'){S.useCustom=false;S.mirror=ES.cpu==='mirror';saveS();stopSpin();E=null;card.classList.remove('sheet');if(isGuest()){closeModal();act('new',myLoadoutMsg())}else newMatch();return}
   renderEditor();
@@ -1077,7 +1118,7 @@ function cleanLoad(load,skins,n){
   for(let i=0;i<n;i++){
     const die=Array.isArray(load)&&Array.isArray(load[i])?load[i]:null;
     L.push(die&&die.length>=4&&die.length<=8?die.map(f=>f&&FACE_T.includes(f.t)?(f.t==='num'?{t:'num',v:Math.min(6,Math.max(1,Math.round(+f.v)||1))}:{t:f.t}):rndFace()):Array.from({length:6},rndFace));
-    const k=Array.isArray(skins)?normSkin(String(skins[i]||'classic')):'classic';K.push(SKD[k]?k:'classic');
+    const raw=Array.isArray(skins)?String(skins[i]||'classic'):'classic',m=raw.match(/^([a-z]+)(?:-([0-2]))?$/),k=m?normSkin(m[1]):'classic';K.push(SKD[k]?(m&&m[2]!=null&&k!=='classic'?k+'-'+m[2]:k):'classic');
   }
   return {load:L,skins:K};
 }
@@ -1182,207 +1223,247 @@ function openLobby(code){
 }
 
 
-/* ======================= SOLO MODE ======================= */
-// faces are keyed n1..n6 for numbers, otherwise by type; blanks are free and unlimited
+
+/* ======================= APP: points rolling, loadout, shop, battle ======================= */
 const fkey=f=>f.t==='num'?'n'+f.v:f.t;
 const fromKey=k=>k[0]==='n'&&k.length===2?{t:'num',v:+k[1]}:{t:k};
 const FKEYS=['n1','n2','n3','n4','n5','n6','mult2','total2','lock','steal','shield','snuff','reverse','swap','anchor','reroll'];
 const RAR={n1:'C',n2:'C',n3:'C',n4:'C',n5:'C',n6:'C',mult2:'R',lock:'R',shield:'R',snuff:'R',reroll:'R',total2:'E',steal:'E',reverse:'E',swap:'E',anchor:'E'};
-const RNAME={C:'Common',R:'Rare',E:'Epic'},RCLS={C:'Common',R:'Rare',E:'Epic'};
+const RNAME={C:'Common',R:'Rare',E:'Epic'};
 const DUSTV={C:5,R:20,E:60},CRAFT={C:30,R:120,E:360};
 const PACKS={bronze:{n:'Bronze',p:150,o:{C:80,R:17,E:3}},silver:{n:'Silver',p:450,o:{C:55,R:35,E:10}},gold:{n:'Gold',p:1200,o:{C:25,R:50,E:25}}};
-const PITY=10,DIE_PRICE=400,MAX_DICE=8,DAILY=60,MAX_TOK=3;
-const SOLO_TXT={num:'Adds its value, times any pending ×2.',mult2:'Your next number counts double. Does not stack.',total2:'Doubles your running total.',
- lock:'Keep: the die in the next slot keeps its face for your next roll.',steal:'Echo: plays the face in the slot before it again.',
- shield:'Floor: the next two slots score at least 3 each.',snuff:'Cash in: turns a pending ×2 Next into +6 now (otherwise +2).',
- reverse:'Flip: +3, then the remaining slots resolve in reverse order.',swap:'Trade: +3, then the next two slots trade places.',
- anchor:'Brace: every number after it scores +1. Flip and Trade can\'t move dice after it.',reroll:'Token: +1 reroll token (max 3) to spend on a special roll.',blank:'Empty face. Scores nothing.'};
-const stxt=f=>SOLO_TXT[f.t]||'';
+const PITY=10,DAILY=60,SKPRICE={Common:300,Rare:900,Epic:2000,Legendary:4000};
+const CW=['Teal','Rose','Violet'];
+const SKV=SKINS.filter(s=>s[0]!=='classic').flatMap(([k,n,t])=>[0,1,2].map(v=>({id:k+'-'+v,k,v,n,t,price:SKPRICE[t]})));
+const PTXT={num:'Adds its value, times a pending ×2.',mult2:'Your next number counts double. Does not stack.',total2:'Doubles your running total.',
+ lock:'Cancels the opponent\'s face in the same slot.',steal:'Takes the opponent\'s face in the same slot and plays it for you.',shield:'This slot and your next one can\'t be hit by Lock, Steal or Snuff.',
+ snuff:'Cancels the opponent\'s multiplier in the same slot and clears their pending ×2.',reverse:'Flips the order of the opponent\'s remaining slots.',swap:'Trades the opponent\'s next two faces.',
+ anchor:'Your remaining dice can\'t be moved by Reverse or Swap.',reroll:'+1 reroll next round.',blank:'Empty face. Scores nothing.'};
+const ptxt=f=>PTXT[f.t]||'';
+const isAbil=f=>f&&f.t!=='num'&&f.t!=='mult2'&&f.t!=='total2';
 
-function soloDefault(){
-  const die=()=>[1,2,3,4,5,6].map(v=>({t:'num',v}));
-  return {points:0,earned:0,dust:0,inv:{n1:5,n2:5,n3:5,n4:5,n5:5,n6:5},dice:Array.from({length:5},die),skins:Array(5).fill('classic'),
-    tokens:0,pity:0,rolls:0,best:0,day:'',dayRolls:0,keep:{},boss:{},packs:0};
+function freshSO(){
+  const die=id=>({id,faces:[1,2,3,4,5,6].map(v=>({t:'num',v})),skin:'classic'});
+  const dice=[1,2,3,4,5].map(die);
+  return {v:2,points:0,dust:0,inv:{n1:5,n2:5,n3:5,n4:5,n5:5,n6:5},dice,nextId:6,
+    presets:[{id:1,name:'Points',dice:[1,2,3,4,5]},{id:2,name:'Battle',dice:[1,2,3,4,5]}],ptsPreset:1,batPreset:2,nextPreset:3,
+    owned:{},pity:0,rolls:0,best:0,day:'',dayRolls:0,boss:{},chal:{},packs:0};
 }
-function loadSO(){try{const o=JSON.parse(localStorage.getItem('rb-solo')||'null');if(o&&Array.isArray(o.dice))return {...soloDefault(),...o}}catch(e){}return soloDefault()}
+function loadSO(){
+  let o=null;try{o=JSON.parse(localStorage.getItem('rb-solo')||'null')}catch(e){}
+  if(!o)return freshSO();
+  if(o.v===2)return {...freshSO(),...o};
+  // older saves: dice were plain face arrays with a parallel skins list
+  const n=freshSO();n.points=o.points||0;n.dust=o.dust||0;n.inv=o.inv||n.inv;n.boss=o.boss||{};n.pity=o.pity||0;n.rolls=o.rolls||0;n.best=o.best||0;
+  if(Array.isArray(o.dice)&&o.dice.length){n.dice=o.dice.map((faces,i)=>{const sk=(o.skins&&o.skins[i])||'classic',id=sk==='classic'?'classic':sk+'-'+(i%3);if(id!=='classic')n.owned[id]=1;return {id:i+1,faces,skin:id}});n.nextId=n.dice.length+1;
+    const ids=n.dice.slice(0,5).map(d=>d.id);n.presets.forEach(p=>p.dice=ids.slice())}
+  return n;
+}
 function saveSO(){try{localStorage.setItem('rb-solo',JSON.stringify(SO))}catch(e){}}
 let SO=loadSO();
-const used=(dice,k)=>dice.reduce((a,die)=>a+die.filter(f=>f.t!=='blank'&&fkey(f)===k).length,0);
-const spare=k=>(SO.inv[k]||0)-used(SO.dice,k);
+const dieById=id=>SO.dice.find(d=>d.id===id);
+const preById=id=>SO.presets.find(p=>p.id===id)||SO.presets[0];
+const usedIn=(dice,k,skip)=>dice.reduce((a,d)=>d.id===skip?a:a+d.faces.filter(f=>f.t!=='blank'&&fkey(f)===k).length,0);
+const spare=k=>(SO.inv[k]||0)-usedIn(SO.dice,k);
+const inPreset=id=>SO.presets.some(p=>p.dice.includes(id));
 const today=()=>new Date().toISOString().slice(0,10);
 function dailyLeft(){if(SO.day!==today()){SO.day=today();SO.dayRolls=0}return Math.max(0,DAILY-SO.dayRolls)}
-const soSkin=d=>{let k=SO.skins[d];k=k&&normSkin(k);return k&&k!=='classic'&&SKD[k]?{k,v:d%3}:null};
+const skinOfDie=(die,i)=>skParse(die&&die.skin,i||0);
+const presetDice=p=>p.dice.map(id=>dieById(id)).filter(Boolean);
 
-// solo scoring: the same lane, but every ability acts on your own lane
-function soloResolve(F0,lg=true){
-  const F=F0.slice(),n=F.length,map=F.map((_,i)=>i),out=Array(n).fill(null);
-  let sc=0,pend=1,floor=0,brace=0,anchored=-1;const keep=[];let tok=0;
-  const play=(f,i,echo)=>{
-    const pre=echo?'echo ':'';
-    if(!f||f.t==='blank')return {x:'blank',k:'bad'};
-    if(f.t==='num'){const v=(f.v+brace)*pend;sc+=v;pend=1;return {x:pre+'+'+v,k:'good'}}
-    if(f.t==='mult2'){if(pend>1)return {x:'no stack',k:'bad'};pend=2;return {x:pre+'next ×2',k:'mult'}}
-    if(f.t==='total2'){sc*=2;return {x:pre+'total ×2',k:'mult'}}
-    if(f.t==='lock'){if(i+1<n){keep.push(map[i+1]);return {x:pre+'keep',k:'ab'}}return {x:'fizzle',k:'bad'}}
-    if(f.t==='steal'){if(echo||i<1||!F[i-1]||F[i-1].t==='steal')return {x:'fizzle',k:'bad'};const r=play(F[i-1],i,true);return {x:r.x.startsWith('echo')?r.x:'echo '+r.x,k:r.k}}
-    if(f.t==='shield'){floor=2;return {x:pre+'floor 3',k:'ab'}}
-    if(f.t==='snuff'){if(pend>1){pend=1;sc+=6;return {x:pre+'cash +6',k:'good'}}sc+=2;return {x:pre+'+2',k:'good'}}
-    if(f.t==='reverse'||f.t==='swap'){sc+=3;let idx=[];for(let j=i+1;j<n;j++)if(j>anchored)idx.push(j);if(f.t==='swap')idx=idx.slice(0,2);
-      if(idx.length>=2){const fv=idx.map(j=>F[j]),pv=idx.map(j=>map[j]);fv.reverse();pv.reverse();idx.forEach((j,q)=>{F[j]=fv[q];map[j]=pv[q]})}
-      return {x:pre+(f.t==='reverse'?'flip +3':'trade +3'),k:'ab'}}
-    if(f.t==='anchor'){brace++;anchored=n;return {x:pre+'brace',k:'ab'}}
-    if(f.t==='reroll'){tok++;return {x:pre+'+1 token',k:'ab'}}
-    return {x:'',k:''};
-  };
-  for(let i=0;i<n;i++){
-    const before=sc,fl=floor>0&&!(F[i]&&F[i].t==='shield');
-    out[i]=play(F[i],i,false);
-    if(fl){floor--;if(sc-before<3){sc=before+3;out[i]={x:'floor +3',k:'good'}}}
-  }
-  return {total:sc,out,keep,tok,map,F};
-}
-// try every order (up to 8 dice) and keep the best
-function bestOrder(faces){
-  const n=faces.length,idx=faces.map((_,i)=>i);let best=idx.slice(),bv=-1;
-  const test=a=>{const v=soloResolve(a.map(i=>faces[i]),false).total;if(v>bv){bv=v;best=a.slice()}};
-  if(n<=8){const c=Array(n).fill(0);test(idx);let i=0;while(i<n){if(c[i]<i){const j=i%2?c[i]:0;[idx[j],idx[i]]=[idx[i],idx[j]];test(idx);c[i]++;i=0}else{c[i]=0;i++}}}
-  else for(let k=0;k<4000;k++)test(shuffle(idx.slice()));
-  return best;
-}
-
-let APP='solo',SR={phase:'ready',rolled:[],order:[],res:null,sel:null,last:null,tab:'roll',hist:[]};
-try{const m=localStorage.getItem('rb-mode');if(m==='pvp'||m==='solo')APP=m}catch(e){}
-const nSO=()=>SO.dice.length;
-const sFace=d=>SO.dice[d][SR.rolled[d]];
-const special=()=>SR.rolled.length&&SO.dice.some((_,d)=>sFace(d).t!=='num');
-
-function soloRoll(){
-  if(anim||SR.phase==='rolling')return;
-  if(SR.phase==='arrange'){soloScore();}
-  const n=nSO(),keep=SO.keep||{};
-  SR.rolled=SO.dice.map((die,d)=>keep[d]!=null?keep[d]:rint(die.length));
-  SR.kept=Object.keys(keep).map(Number);SO.keep={};
-  SR.order=SR.rolled.map((_,d)=>d);SR.res=null;SR.sel=null;SR.phase='rolling';renderSolo();
-  const items=SR.order.map((d,i)=>({el:document.getElementById('sd-'+i),die:SO.dice[d],f:sFace(d),sk:soSkin(d),still:SR.kept.includes(d)}));
-  tumble(items,780,()=>{
-    if(special()){SR.order=bestOrder(SR.order.map(d=>sFace(d))).map(i=>SR.order[i]);SR.phase='arrange';renderSolo()}
-    else soloScore();
+/* ---------- points rolling: only numbers and multipliers score; the game arranges the best order ---------- */
+function ptsResolve(F){
+  let sc=0,pend=1;const out=F.map(f=>{
+    if(f.t==='num'){const v=f.v*pend;sc+=v;pend=1;return {x:'+'+v,k:'good'}}
+    if(f.t==='mult2'){if(pend>1)return {x:'no stack',k:'bad'};pend=2;return {x:'next ×2',k:'mult'}}
+    if(f.t==='total2'){sc*=2;return {x:'total ×2',k:'mult'}}
+    return {x:'0',k:'idle'};
   });
+  return {total:sc,out};
 }
-function soloPreview(){return soloResolve(SR.order.map(d=>sFace(d)))}
-function soloScore(){
-  const r=soloPreview(),bonus=dailyLeft()>0,pts=r.total*(bonus?2:1);
-  SO.points+=pts;SO.earned+=pts;SO.rolls++;SO.dayRolls++;SO.best=Math.max(SO.best,r.total);
-  SO.tokens=Math.min(MAX_TOK,SO.tokens+r.tok);SO.keep={};r.keep.forEach(d=>SO.keep[SR.order[d]]=SR.rolled[SR.order[d]]);
-  SR.res=r;SR.last={pts,bonus,total:r.total};SR.phase='scored';SR.sel=null;
-  SR.hist.unshift({pts,total:r.total,bonus,sp:r.F.some(f=>f&&f.t!=='num')});SR.hist=SR.hist.slice(0,8);
-  saveSO();renderSolo();
-  const fl=document.getElementById('s-float');if(fl){fl.textContent='+'+pts;fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go')}
-}
-function soloReroll(slot){
-  const d=SR.order[slot];if(SO.tokens<=0||SR.phase!=='arrange')return;
-  const die=SO.dice[d],cur=fkey(sFace(d));let opts=die.map((f,i)=>i).filter(i=>fkey(die[i])!==cur);if(!opts.length)opts=die.map((f,i)=>i);
-  SR.rolled[d]=opts[rint(opts.length)];SO.tokens--;saveSO();SR.sel=null;renderSolo();
-  tumble([{el:document.getElementById('sd-'+slot),die,f:sFace(d),sk:soSkin(d)}],600,()=>renderSolo());
+function ptsBest(F){let best=F.map((_,i)=>i),bv=-1;for(const pm of permsOf(F.length)){const v=ptsResolve(pm.map(i=>F[i])).total;if(v>bv){bv=v;best=pm}}return best}
+const PERM={};
+function permsOf(n){if(PERM[n])return PERM[n];const go=a=>a.length<2?[a]:a.flatMap((x,i)=>go([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));return PERM[n]=go([...Array(n).keys()])}
+
+let APP='app',TAB='roll',SUB={shop:'packs',battle:'boss'},PR={phase:'ready',faces:[],order:[],res:null,last:null,hist:[]},SL={preset:null,slot:null},PREP=null;
+try{const t=localStorage.getItem('rb-tab');if(['roll','load','shop','battle'].includes(t))TAB=t}catch(e){}
+
+function ptsRoll(){
+  if(anim||PR.phase==='rolling')return;
+  const dice=presetDice(preById(SO.ptsPreset));
+  if(dice.length<5){PR.msg='This preset needs 5 dice. Fill it in the Loadout tab.';renderApp();return}
+  PR.msg='';PR.dice=dice.map(d=>d.id);PR.faces=dice.map(d=>d.faces[rint(d.faces.length)]);PR.order=[0,1,2,3,4];PR.res=null;PR.phase='rolling';renderApp();
+  const items=PR.order.map((d,i)=>({el:document.getElementById('pd-'+i),die:dice[d].faces,f:PR.faces[d],sk:skinOfDie(dice[d],d)}));
+  tumble(items,720,()=>{
+    const before={};document.querySelectorAll('#pl [data-pd]').forEach(e=>before[e.dataset.pd]=e.getBoundingClientRect());
+    PR.order=ptsBest(PR.faces);const r=ptsResolve(PR.order.map(i=>PR.faces[i])),bonus=dailyLeft()>0,pts=r.total*(bonus?2:1);
+    SO.points+=pts;SO.rolls++;SO.dayRolls++;SO.best=Math.max(SO.best,r.total);saveSO();
+    PR.res=r;PR.last={pts,bonus,total:r.total};PR.phase='scored';PR.hist.unshift(pts);PR.hist=PR.hist.slice(0,8);renderApp();
+    document.querySelectorAll('#pl [data-pd]').forEach(e=>{const b=before[e.dataset.pd];if(!b)return;const a=e.getBoundingClientRect(),dx=b.left-a.left;if(Math.abs(dx)<2)return;
+      e.style.transition='none';e.style.transform=`translateX(${dx}px)`;e.getBoundingClientRect();e.style.transition='transform .35s cubic-bezier(.3,.7,.2,1)';e.style.transform=''});
+    const fl=document.getElementById('p-float');if(fl){fl.textContent='+'+pts;fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go')}
+  });
 }
 function tumble(items,dur,done){
   stopAnim();const n=items.length,ts=[];anim={ts};
   items.forEach((it,i)=>{
-    const e=it.el;if(!e||it.still)return;
+    const e=it.el;if(!e)return;
     const t=n===1?dur:dur*.6+i*(dur*.4/Math.max(1,n-1));
     const faces=[it.f];for(let k=1;k<6;k++)faces.push(it.die[rint(it.die.length)]);
     const old=e.querySelector('.die,.cube3');if(!old)return;const h=old.offsetWidth/2||30;
-    e.classList.remove('land');
     const rx=-(360*(1+rint(2))+rint(360)),ry=360*(1+rint(2))+rint(360),rz=rint(180)-90;
     old.outerHTML=`<span class="cube3" style="--t:${t}ms"><span class="cb" style="--h:${h}px;transform:translateZ(${-h}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)">${faces.map(x=>dieHTML(x,it.sk,1)).join('')}</span></span>`;
     const cb=e.querySelector('.cb');cb.getBoundingClientRect();
     cb.style.transition=`transform ${t}ms cubic-bezier(.2,.65,.25,1)`;cb.style.transform=`translateZ(${-h}px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)`;
-    ts.push(setTimeout(()=>{const c=e.querySelector('.cube3');if(c)c.outerHTML=dieHTML(it.f,it.sk);e.classList.add('land')},t+20));
+    ts.push(setTimeout(()=>{const c=e.querySelector('.cube3');if(c)c.outerHTML=dieHTML(it.f,it.sk)},t+20));
   });
-  ts.push(setTimeout(()=>{anim=null;done&&done()},dur+120));
+  ts.push(setTimeout(()=>{anim=null;done&&done()},dur+80));
 }
 
-/* ---------- solo screens ---------- */
-function soloStats(){
-  const dl=dailyLeft();
-  return `<div class="sstat big1"><span>Points</span><b>${SO.points.toLocaleString()}</b></div>
-  <div class="sstat"><span>Dust</span><b>${SO.dust.toLocaleString()}</b></div>
-  <div class="sstat"><span>Reroll tokens</span><b>${SO.tokens} / ${MAX_TOK}</b></div>
-  <div class="sstat"><span>Return bonus</span><b>${dl?`×2 for ${dl} rolls`:'Used today'}</b></div>`;
+/* ---------- screens ---------- */
+const presetOpts=sel=>SO.presets.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+function rollView(){
+  const p=preById(SO.ptsPreset),dice=presetDice(p),ph=PR.phase,dl=dailyLeft();
+  const lane=[0,1,2,3,4].map(i=>{
+    const di=PR.order[i]!=null?PR.order[i]:i,die=ph==='ready'?dice[di]:dieById(PR.dice[di]);
+    const f=ph==='ready'||!PR.faces.length?{t:'blank'}:PR.faces[di],o=ph==='scored'&&PR.res?PR.res.out[i]:null;
+    return `<div class="pslot" id="pd-${i}" data-pd="${di}">${dieHTML(f,skinOfDie(die,di))}${o?`<span class="res ${o.k}">${o.x}</span>`:''}</div>`}).join('');
+  const l=PR.last;
+  return `<div class="rtop"><label class="psel">Rolling with <select id="pts-preset" aria-label="Preset for points rolling">${presetOpts(p.id)}</select></label><span class="rbonus ${dl?'on':''}">${dl?`×2 return bonus: ${dl} rolls left`:'Return bonus used today'}</span></div>
+  <div class="table rtable"><div class="pfloat" id="p-float" aria-hidden="true"></div>
+  <div class="lane plane" id="pl" style="--n:5">${lane}</div>
+  <div class="rres" aria-live="polite">${PR.msg?`<span class="warn">${PR.msg}</span>`:ph==='scored'?`Scored <b>${l.total}</b>${l.bonus?' ×2 bonus':''} = <b class="gold">+${l.pts} points</b>`:ph==='rolling'?'Rolling…':'Tap Roll or press Space.'}</div>
+  <div class="rollwrap"><button class="btn roll" data-act="p-roll" ${ph==='rolling'?'disabled':''}>Roll</button></div>
+  <p class="shist">${PR.hist.length?'Last: '+PR.hist.map(h=>'+'+h).join(' '):'&nbsp;'}</p></div>
+  <p class="rnote">Only numbers, ×2 Next and ×2 Total score here; abilities work in battles. The game always arranges the best order for you. Best roll ${SO.best} · ${SO.rolls.toLocaleString()} rolls.</p>`;
 }
-function rollTab(){
-  const n=nSO(),ph=SR.phase,pre=ph==='ready'||!SR.rolled.length;
-  const lane=Array.from({length:n},(_,i)=>{
-    const d=SR.order[i]!=null?SR.order[i]:i;
-    const f=pre?{t:'blank'}:(ph==='scored'&&SR.res?SR.res.F[i]:sFace(d));
-    const o=ph==='scored'&&SR.res?SR.res.out[i]:null;
-    const kept=(ph==='ready'||ph==='scored')&&SO.keep&&SO.keep[d]!=null&&!(ph==='scored'&&SR.res&&SR.res.map[i]!==d);
-    const dd=ph==='scored'&&SR.res?SR.order[SR.res.map[i]]:d;
-    const sk=soSkin(dd),keepNow=ph==='scored'&&SO.keep&&SO.keep[dd]!=null;
-    return `<button class="sslot ${SR.sel===i?'sel':''} ${ph==='arrange'?'mov':''}" id="sd-${i}" data-sd="${i}" ${ph==='arrange'?'':'tabindex="-1"'} aria-label="Slot ${i+1}: ${pre?'not rolled':fname(f)}">${dieHTML(f,sk)}${o?`<span class="res ${o.k}">${o.x}</span>`:''}${keepNow?'<span class="kept">kept</span>':''}</button>`;
-  }).join('');
-  let st='',sub='';const pv=ph==='arrange'?soloPreview():null;
-  if(ph==='ready'){st='Tap Roll to roll your dice.';sub='Plain number rolls score instantly. When multipliers or abilities show up, you get to arrange the lane first.'}
-  else if(ph==='rolling')st='Rolling…';
-  else if(ph==='arrange'){st=`Special roll: arrange your lane. This order scores <b class="pv">${pv.total}</b>.`;sub=`Dice start in the best order. Drag a die onto another slot to swap them${SO.tokens?', or tap a die and spend a reroll token':''}. Tap Score when you're ready.`}
-  else if(ph==='scored'){const l=SR.last;st=`Scored ${l.total}${l.bonus?' ×2 return bonus':''} = <b class="pv">+${l.pts}</b>`;
-    const k=Object.keys(SO.keep||{}).length;sub=(k?`${k} kept die${k>1?'s':''} will hold ${k>1?'their faces':'its face'} on your next roll. `:'')+(SR.res.tok?`+${SR.res.tok} reroll token. `:'')+(l.total>=SO.best&&SO.rolls>1?'New best roll!':'')}
-  const hist=SR.hist.length?`<p class="shist">Last rolls: ${SR.hist.map(h=>`<span class="${h.sp?'sp':''}">+${h.pts}</span>`).join(' ')}</p>`:'';
-  return `<div class="table stable"><p class="label">${n} dice · best roll ${SO.best} · ${SO.rolls.toLocaleString()} rolls</p>
-  <div class="lane slane" style="--n:${n}">${lane}</div><div class="sfloat" id="s-float" aria-hidden="true"></div>
-  <div class="sstatus" aria-live="polite">${st}${sub?`<small>${sub}</small>`:''}</div>
-  <div class="rollwrap sroll">${ph==='arrange'?`<button class="btn ghost" data-act="s-best">Best order</button><button class="btn ghost" data-act="s-rr" ${SR.sel!=null&&SO.tokens>0?'':'disabled'}>Reroll (${SO.tokens})</button><button class="btn roll" data-act="s-score">Score</button>`:`<button class="btn roll" data-act="s-roll" ${ph==='rolling'?'disabled':''}>Roll</button>`}</div>${hist}</div>
-  <p class="estat" style="text-align:center">Press Space to roll. Edit your dice with the Loadout button.</p>`;
+function dieCard(die,extra=''){return `<span class="dmini">${die.faces.map(f=>dieHTML(f,skinOfDie(die,die.id))).join('')}</span>${extra}`}
+function presetPanel(ctx){
+  const p=preById(SL.preset||(ctx==='prep'?SO.batPreset:SO.ptsPreset));SL.preset=p.id;
+  const chips=SO.presets.map(x=>`<button class="pchip ${x.id===p.id?'on':''}" data-act="p-pick" data-k="${x.id}">${esc(x.name)}${x.id===SO.ptsPreset?' <i>· rolling</i>':''}</button>`).join('');
+  const slots=[0,1,2,3,4].map(i=>{const d=dieById(p.dice[i]);return `<button class="pslotc ${SL.slot===i?'on':''}" data-act="p-slot" data-i="${i}" aria-label="Slot ${i+1}: ${d?'die '+d.id:'empty'}">${d?dieCard(d):'<span class="empty">Empty</span>'}<b>${i+1}</b></button>`}).join('');
+  const list=SO.dice.map(d=>{const at=p.dice.indexOf(d.id);return `<button class="dcardm ${at>=0?'inp':''}" data-act="p-die" data-k="${d.id}" aria-label="Die ${d.id}${at>=0?', in slot '+(at+1):''}">${dieCard(d,`<span class="dtag">${at>=0?'Slot '+(at+1):'#'+d.id}</span>`)}</button>`}).join('');
+  return `<div class="pbar" role="group" aria-label="Presets">${chips}<button class="pchip add" data-act="p-new" aria-label="New preset">+ New</button></div>
+  <div class="pslots">${slots}</div>
+  <div class="pacts"><button class="mbtn" data-act="p-ren">Rename</button><button class="mbtn" data-act="p-del" ${SO.presets.length>1?'':'disabled'}>Delete</button>${ctx==='load'?`<button class="mbtn" data-act="p-points" ${p.id===SO.ptsPreset?'disabled':''}>${p.id===SO.ptsPreset?'Used for points':'Use for points'}</button>`:''}</div>
+  <p class="hint">${SL.slot!=null?`Tap a die below to put it in slot ${SL.slot+1}.`:'Tap a slot, then a die, to swap dice. Tap a die on its own to edit it.'}</p>
+  <div class="dlist">${list}<button class="dcardm newd" data-act="p-newdie"><span>+</span>New die</button></div>`;
 }
-function packsTab(){
-  const tiers=Object.entries(PACKS).map(([k,p])=>`<div class="pcard p-${k}"><h3>${p.n} pack</h3><p class="pcost">${p.p.toLocaleString()} points</p>
-    <p>Shows 3 faces, you keep 1. The other two turn into dust.</p><p class="podds"><span class="t-Common">Common ${p.o.C}%</span> · <span class="t-Rare">Rare ${p.o.R}%</span> · <span class="t-Epic">Epic ${p.o.E}%</span> per face</p>
-    <button class="btn you" data-act="s-pack" data-k="${k}" ${SO.points>=p.p?'':'disabled'}>Open for ${p.p.toLocaleString()}</button></div>`).join('');
-  const left=PITY-SO.pity;
-  return `<div class="pity"><b>Epic guarantee</b><div class="bar"><b style="width:${SO.pity/PITY*100}%"></b></div><span>${left<=1?'Your next pack shows an Epic face':`An Epic face is guaranteed within ${left} packs`}</span></div>
-  <div class="pgrid">${tiers}</div>
-  <div class="pcard"><h3>Empty die</h3><p class="pcost">${DIE_PRICE} points</p><p>A new die with six blank faces. Fill it from your collection in the loadout editor. You have ${nSO()} of ${MAX_DICE} dice.</p>
-  <button class="btn you" data-act="s-die" ${SO.points>=DIE_PRICE&&nSO()<MAX_DICE?'':'disabled'}>Buy for ${DIE_PRICE}</button></div>`;
-}
-function collTab(){
-  const rows=FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,u=used(SO.dice,k),sp=own-u;
-    return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)}</b> <span class="tier t-${RCLS[r]}">${RNAME[r]}</span><span class="cdesc">${stxt(f)}</span><span class="cown">Own ${own} · in dice ${u}</span></div>
-    <div class="cbtns"><button class="mbtn" data-act="s-craft" data-k="${k}" ${SO.dust>=CRAFT[r]?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="s-break" data-k="${k}" ${sp>0?'':'disabled'}>Dust +${DUSTV[r]}</button></div></div>`}).join('');
-  return `<p class="estat">You can only put faces you own into your dice. Spare copies (not in a die) can be turned into dust, and dust crafts any face.</p><div class="clist">${rows}</div>`;
+function loadView(){return presetPanel('load')}
+function shopView(){
+  const sub=SUB.shop,seg=`<nav class="seg" role="tablist">${[['packs','Face packs'],['skins','Dice skins'],['craft','Craft']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
+  if(sub==='packs'){const left=PITY-SO.pity;
+    return seg+`<div class="pity"><span><b>Epic guarantee</b> · ${left<=1?'next pack':`within ${left} packs`}</span><div class="bar"><b style="width:${SO.pity/PITY*100}%"></b></div></div>
+    <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pk p-${k}"><div><h3>${p.n} pack</h3><p><span class="t-Common">${p.o.C}%</span> · <span class="t-Rare">${p.o.R}%</span> · <span class="t-Epic">${p.o.E}%</span> per face</p></div><button class="btn you" data-act="p-pack" data-k="${k}" ${SO.points>=p.p?'':'disabled'}>${p.p.toLocaleString()}</button></div>`).join('')}</div>
+    <p class="hint">Each pack shows 3 faces. Keep 1; the others become dust.</p>`}
+  if(sub==='skins')return seg+`<div class="skgrid">${SKV.map(s=>{const own=!!SO.owned[s.id];return `<div class="skc">${dieHTML({t:'num',v:6},{k:s.k,v:s.v})}<b>${s.n}</b><span class="tier t-${s.t}">${CW[s.v]} · ${s.t}</span>${own?'<span class="owned">Owned</span>':`<button class="mbtn" data-act="p-skin" data-k="${s.id}" ${SO.points>=s.price?'':'disabled'}>${s.price.toLocaleString()}</button>`}</div>`}).join('')}</div><p class="hint">Put skins on dice in the Loadout tab. Skins are cosmetic.</p>`;
+  return seg+`<div class="clist">${FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,sp=spare(k);
+    return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)} <span class="tier t-${RNAME[r]}">${RNAME[r]}</span></b><span class="cown">Own ${own} · spare ${sp}</span></div><div class="cbtns"><button class="mbtn" data-act="p-craft" data-k="${k}" ${SO.dust>=CRAFT[r]?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="p-break" data-k="${k}" ${sp>0?'':'disabled'}>+${DUSTV[r]} dust</button></div></div>`}).join('')}</div>`;
 }
 const BOSSES=[
-  {id:'pip',name:'Pip the Pickpocket',hp:30,you:40,skin:'swirl',pts:300,pack:'bronze',desc:'Steals your best faces. Bait it, or shield what matters.',dice:['n2 n3 steal n4 steal n2','n3 steal n3 n4 n2 n5','n1 n4 n4 steal n3 n2']},
-  {id:'warden',name:'Warden Ironhide',hp:45,you:40,skin:'metal',pts:600,pack:'silver',desc:'Locks your slots and hides behind shields.',dice:['n4 lock n4 shield n5 n3','shield n4 n5 lock n3 n4','n5 n4 lock n4 n5 shield']},
-  {id:'fortune',name:'Madame Fortune',hp:55,you:40,skin:'gem',pts:900,pack:'silver',desc:'Stacks multipliers. Snuff them before they land.',dice:['mult2 n4 n5 total2 n3 n6','n5 mult2 n4 n6 mult2 n3','total2 n3 n5 mult2 n4 n6']},
-  {id:'trick',name:'The Trickster',hp:60,you:40,skin:'galaxy',pts:1200,pack:'gold',desc:'Flips and trades your lane. Anchor down.',dice:['reverse n4 n5 swap n4 n6','swap n5 n4 reverse n6 n3','n5 anchor n6 swap n4 snuff']},
-  {id:'wyrm',name:'Ember Wyrm',hp:80,you:40,skin:'ember',pts:2000,pack:'gold',desc:'Huge numbers and doubled totals. Lock its fire.',dice:['n6 n5 total2 n6 snuff n5','n6 lock n6 n5 total2 n6','n5 n6 n6 mult2 n5 lock']}
+  {id:'pip',name:'Pip the Pickpocket',hp:30,you:40,skin:'swirl-1',pts:300,pack:'bronze',desc:'Steals your best faces.',dice:['n2 n3 steal n4 steal n2','n3 steal n3 n4 n2 n5','n1 n4 n4 steal n3 n2']},
+  {id:'warden',name:'Warden Ironhide',hp:45,you:40,skin:'metal-0',pts:600,pack:'silver',desc:'Locks your slots and hides behind shields.',dice:['n4 lock n4 shield n5 n3','shield n4 n5 lock n3 n4','n5 n4 lock n4 n5 shield']},
+  {id:'fortune',name:'Madame Fortune',hp:55,you:40,skin:'gem-1',pts:900,pack:'silver',desc:'Stacks multipliers. Snuff them.',dice:['mult2 n4 n5 total2 n3 n6','n5 mult2 n4 n6 mult2 n3','total2 n3 n5 mult2 n4 n6']},
+  {id:'trick',name:'The Trickster',hp:60,you:40,skin:'galaxy-2',pts:1200,pack:'gold',desc:'Flips and trades your lane. Anchor down.',dice:['reverse n4 n5 swap n4 n6','swap n5 n4 reverse n6 n3','n5 anchor n6 swap n4 snuff']},
+  {id:'wyrm',name:'Ember Wyrm',hp:80,you:40,skin:'ember-0',pts:2000,pack:'gold',desc:'Huge numbers and doubled totals.',dice:['n6 n5 total2 n6 snuff n5','n6 lock n6 n5 total2 n6','n5 n6 n6 mult2 n5 lock']}
 ];
 const bossDice=b=>b.dice.map(s=>s.split(' ').map(fromKey));
-function bossTab(){
-  return `<p class="estat">Bosses play the PvP rules: abilities hit the boss's lane. The boss lays out its whole lane first, then you place your dice to counter it. You get ${S.rerolls} rerolls per round.</p><div class="blist">${BOSSES.map((b,i)=>{
-    const wins=SO.boss[b.id]||0,open=i===0||SO.boss[BOSSES[i-1].id];
-    return `<div class="bcard ${open?'':'lockd'}"><div class="bdice">${bossDice(b).slice(0,3).map((die,d)=>dieHTML(die[d%die.length],{k:b.skin,v:d%3})).join('')}</div>
-    <div class="binfo"><h3>${b.name}</h3><p>${b.desc}</p><p class="estat">${b.hp} HP vs your ${b.you} HP · Reward: ${wins?`${Math.round(b.pts/2)} points (repeat)`:`${b.pts} points + free ${PACKS[b.pack].n} pack`}${wins?` · Beaten ${wins}×`:''}</p></div>
-    <button class="btn you" data-act="s-boss" data-k="${b.id}" ${open?'':'disabled'}>${open?(wins?'Fight again':'Fight'):'Beat the previous boss'}</button></div>`}).join('')}</div>`;
+// challenges: fixed puzzles. The bot's lane is set; you hold five rolled faces and must deal the damage in one round.
+const CHALS=[
+  {id:'c1',name:'Snuff it out',bot:'n4 mult2 n6 total2 n3',you:'n6 n5 n4 snuff lock',first:'c',hp:8,hint:'Its two multipliers are the threat. Each of your abilities can stop one.'},
+  {id:'c2',name:'Turnabout',bot:'n5 n5 n1 mult2 total2',you:'reverse n6 n5 n4 mult2',first:'p',hp:4,hint:'Its ×2 Total comes last. What if it came first?'},
+  {id:'c3',name:'Pickpocket',bot:'n2 total2 n5 n1 n6',you:'steal n3 n2 n4 mult2',first:'p',hp:11,hint:'Steal is worth more when your ×2 Next is waiting.'},
+  {id:'c4',name:'Shield wall',bot:'lock n3 lock n4 n2',you:'shield n6 total2 n5 n4',first:'c',hp:13,hint:'Shield covers its own slot and the next one.'},
+  {id:'c5',name:'Anchor point',bot:'n3 swap reverse n4 n4',you:'anchor n6 mult2 n5 total2',first:'c',hp:23,hint:'Its Swap and Reverse only move dice after them.'},
+  {id:'c6',name:'Switcheroo',bot:'n6 mult2 n5 total2 n1',you:'swap n6 n5 mult2 lock',first:'p',hp:6,hint:'Swap trades its next two faces. Lock can take care of what is left.'},
+  {id:'c7',name:'Double trouble',bot:'n5 mult2 n6 n2 total2',you:'mult2 steal n6 total2 lock',first:'c',hp:39,hint:'Steal its ×2 Total, and save your own for last.'}
+];
+const chalFaces=s=>s.split(' ').map(fromKey);
+function battleView(){
+  const sub=SUB.battle,seg=`<nav class="seg" role="tablist">${[['boss','Bosses'],['chal','Challenges'],['pvp','PvP']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
+  if(sub==='boss')return seg+`<div class="blist">${BOSSES.map((b,i)=>{const wins=SO.boss[b.id]||0,open=i===0||SO.boss[BOSSES[i-1].id];
+    return `<div class="bc boss ${open?'':'lockd'}"><span class="bdice">${bossDice(b).slice(0,3).map((die,d)=>dieHTML(die[d],skParse(b.skin,d))).join('')}</span><div class="binfo"><b>${b.name}</b><span>${b.desc} ${b.hp} HP vs your ${b.you}.</span><span class="gold">${wins?`Beaten ${wins}× · ${Math.round(b.pts/2)} pts`:`${b.pts} pts + ${PACKS[b.pack].n} pack`}</span></div><button class="btn you" data-act="p-boss" data-k="${b.id}" ${open?'':'disabled'}>${open?'Fight':'Locked'}</button></div>`}).join('')}</div>`;
+  if(sub==='chal')return seg+`<p class="hint">Puzzles: the bot's lane is set and you hold five faces. Place them to deal the damage in one round.</p><div class="blist">${CHALS.map((c,i)=>{const done=SO.chal[c.id];
+    return `<div class="bc"><span class="cnum ${done?'done':''}">${done?'✓':i+1}</span><div class="binfo"><b>${c.name}</b><span>Deal ${c.hp} damage · ${'●'.repeat(1+Math.floor(i/2))}${'○'.repeat(4-Math.floor(i/2))}</span><span class="gold">${done?'Solved':`${100+i*50} pts + ${20+i*10} dust`}</span></div><button class="btn you" data-act="p-chal" data-k="${c.id}">${done?'Replay':'Play'}</button></div>`}).join('')}</div>`;
+  return seg+`<div class="pvpm"><div class="bc"><div class="binfo"><b>Play the CPU</b><span>Full PvP rules: snake placement, rerolls, ×2 stakes, ${S.hp} HP each.</span></div><button class="btn you" data-act="p-cpu">Play</button></div>
+  <div class="bc"><div class="binfo"><b>Play online</b><span>Host or join a live match with a friend's code.</span></div><button class="btn you" data-act="p-online">Play</button></div>
+  <div class="bc"><div class="binfo"><b>Rules settings</b><span>HP, rerolls, the double, CPU difficulty.</span></div><button class="btn ghost" data-act="settings">Open</button></div></div>`;
 }
-function renderSolo(){
-  const el=$('#solo');if(!el||APP!=='solo')return;
-  $('#sstats').innerHTML=soloStats();
-  document.querySelectorAll('[data-stab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.stab===SR.tab));
-  $('#sbody').innerHTML=SR.tab==='roll'?rollTab():SR.tab==='packs'?packsTab():SR.tab==='coll'?collTab():bossTab();
+function renderApp(){
+  $('#h-pts').textContent=SO.points.toLocaleString();$('#h-dust').textContent=SO.dust.toLocaleString();
+  if(APP==='match')return;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));
+  ['roll','load','shop','battle'].forEach(t=>$('#v-'+t).hidden=t!==TAB);
+  const v=$('#v-'+TAB);const y=v.querySelector('.dlist,.clist,.blist,.skgrid');const sy=y?y.scrollTop:0;
+  v.innerHTML=TAB==='roll'?rollView():TAB==='load'?loadView():TAB==='shop'?shopView():battleView();
+  const y2=v.querySelector('.dlist,.clist,.blist,.skgrid');if(y2)y2.scrollTop=sy;
 }
-function setApp(m){
-  if(anim)stopAnim();
-  APP=m;try{localStorage.setItem('rb-mode',m==='boss'?'solo':m)}catch(e){}
-  document.body.dataset.app=m;
-  $('#subtitle').textContent=m==='solo'?'Solo: roll for points, open packs, build your dice, beat the bosses':m==='boss'&&G&&G.boss?`Boss fight: ${G.boss.name}`:'PvP prototype: you against the CPU';
-  $('#solo').hidden=m!=='solo';$('#pvp').hidden=m==='solo';
-  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===(m==='boss'?'solo':m)));
-  if(m==='solo'){if(G&&G.boss){clearTimers();stopClock();G=null;NAME.c=LN.c='CPU'}renderSolo()}
-  else if(m==='pvp'){if(!G||G.boss){NAME.c=LN.c='CPU';newMatch()}else render()}
+function showTab(t){if(anim)stopAnim();if(APP==='match')return;TAB=t;SL.slot=null;if(t==='load')SL.preset=SO.ptsPreset;try{localStorage.setItem('rb-tab',t)}catch(e){}if(PR.phase==='rolling')PR.phase='ready';renderApp()}
+function setView(m,kind){
+  APP=m;document.body.dataset.app=m;document.body.dataset.kind=kind||'';document.body.classList.remove('info');
+  $('#views-app').hidden=m==='match';$('#pvp').hidden=m!=='match';
+  $('#subtitle').textContent=m!=='match'?'':kind==='boss'?`Boss: ${G.boss.name}`:kind==='chal'?`Challenge: ${G.chal.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
+  if(m!=='match')renderApp();
+}
+function leaveMatch(){
+  if(ONLINE){leaveOnline(ONLINE.conn?'You left the online match.':'');}
+  clearTimers();stopClock();stopAnim();closeModal();G=null;NAME.c=LN.c='CPU';TAB='battle';setView('app');
 }
 
-/* ---------- packs ---------- */
+/* ---------- presets and dice ---------- */
+function assign(i,id){const p=preById(SL.preset),at=p.dice.indexOf(id);if(at>=0)p.dice[at]=p.dice[i];p.dice[i]=id;SL.slot=null;saveSO()}
+function presetClick(a,t){
+  const p=preById(SL.preset);
+  if(a==='p-pick'){SL.preset=+t.dataset.k;SL.slot=null}
+  else if(a==='p-slot'){const i=+t.dataset.i;SL.slot=SL.slot===i?null:i}
+  else if(a==='p-die'){const id=+t.dataset.k;if(SL.slot!=null)assign(SL.slot,id);else{openDieEditor(id,PREP?'prep':'load');return}}
+  else if(a==='p-new'){const np={id:SO.nextPreset++,name:'Preset '+SO.nextPreset,dice:p.dice.slice()};np.name='Preset '+(SO.presets.length+1);SO.presets.push(np);SL.preset=np.id;saveSO()}
+  else if(a==='p-del'){if(SO.presets.length<2)return;SO.presets=SO.presets.filter(x=>x.id!==p.id);if(SO.ptsPreset===p.id)SO.ptsPreset=SO.presets[0].id;if(SO.batPreset===p.id)SO.batPreset=SO.presets[0].id;SL.preset=SO.presets[0].id;saveSO()}
+  else if(a==='p-points'){SO.ptsPreset=p.id;saveSO()}
+  else if(a==='p-newdie'){const d={id:SO.nextId++,faces:Array.from({length:6},()=>({t:'blank'})),skin:'classic'};SO.dice.push(d);saveSO();openDieEditor(d.id,PREP?'prep':'load');return}
+  else if(a==='p-ren'){openRename(p);return}
+  if(PREP)renderPrep();else renderApp();
+}
+function openRename(p){
+  const back=PREP?'prep':'load';
+  openModal(`<h2>Rename preset</h2><form class="form" onsubmit="return false"><label>Name<input id="ren" maxlength="18" value="${esc(p.name)}"></label></form><div class="mbtns"><button class="btn you" data-act="p-rensave" data-k="${p.id}">Save</button><button class="btn ghost" data-act="p-rencancel">Cancel</button></div>`);
+  SL.renBack=back;
+}
+function renameSave(id){const p=preById(id),v=($('#ren').value||'').trim().slice(0,18);if(v)p.name=v;saveSO();closeModal();if(SL.renBack==='prep')renderPrep();else renderApp()}
+
+/* ---------- before a battle: pick the five dice to bring, with a chance to edit ---------- */
+function openPrep(kind,arg){
+  PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;renderPrep();
+}
+function renderPrep(){
+  const k=PREP.kind,b=k==='boss'?BOSSES.find(x=>x.id===PREP.arg):null;
+  const title=k==='boss'?`Fight ${b.name}`:k==='online'?'Play online':'Play the CPU';
+  const p=preById(SL.preset),ok=presetDice(p).length===5;
+  openModal(`<div class="prep"><h2>${title}</h2><p>Choose the five dice you bring. Edits save to the preset.</p>${presetPanel('prep')}
+  <div class="mbtns"><button class="btn you" data-act="p-go" ${ok?'':'disabled'}>${ok?'Start':'Fill all 5 slots'}</button><button class="btn ghost" data-act="p-prepcancel">Cancel</button></div></div>`,true);
+}
+function startFromPrep(){
+  const p=preById(SL.preset),dice=presetDice(p);if(dice.length<5)return;
+  SO.batPreset=p.id;saveSO();const k=PREP.kind,arg=PREP.arg;PREP=null;closeModal();
+  if(k==='boss'){startBoss(arg,dice);return}
+  S.custom=dice.map(d=>clone(d.faces));S.customSkins=dice.map(d=>d.skin||'classic');S.useCustom=true;saveS();
+  if(k==='online'){setView('app');openLobby();return}
+  newMatch();setView('match','pvp');
+}
+
+/* ---------- die editor (the 3D net), limited to faces you own and skins you own ---------- */
+function openDieEditor(id,ret){
+  const d=dieById(id);if(!d)return;
+  E=[clone(six(d.faces))];
+  ES={solo:true,single:id,ret,skins:[d.skin||'classic'],view:'edit',d:0,f:4,folded:false,cpu:'mirror',msg:'',rot:[{x:-24,y:30}],nrot:{x:-24,y:30}};
+  ES.block=Date.now()+300;renderEditor(true,true);
+}
+const edAvail=k=>(SO.inv[k]||0)-usedIn(SO.dice,k,ES.single)-E[0].filter(f=>f.t!=='blank'&&fkey(f)===k).length;
+function saveDie(){const d=dieById(ES.single);if(d){d.faces=clone(E[0]);d.skin=ES.skins[0]||'classic';saveSO()}edDone()}
+function deleteDie(){const id=ES.single;if(inPreset(id))return;SO.dice=SO.dice.filter(d=>d.id!==id);saveSO();edDone()}
+function edDone(){const r=ES.ret;stopSpin();E=null;card.classList.remove('sheet');closeModal();ES=null;if(r==='prep'&&PREP)renderPrep();else renderApp()}
+
+/* ---------- shop ---------- */
 function rollRarity(o){const r=Math.random()*100;return r<o.E?'E':r<o.E+o.R?'R':'C'}
 function pickOf(r){const ks=FKEYS.filter(k=>RAR[k]===r);return ks[rint(ks.length)]}
 function openPack(k,free){
@@ -1390,107 +1471,98 @@ function openPack(k,free){
   let rs=[0,1,2].map(()=>rollRarity(p.o));
   SO.pity++;if(rs.includes('E'))SO.pity=0;else if(SO.pity>=PITY){rs[rint(3)]='E';SO.pity=0}
   const offer=[];rs.forEach(r=>{let key=pickOf(r),g=0;while(offer.includes(key)&&g++<8)key=pickOf(r);offer.push(key)});
-  SO.packs++;saveSO();
-  SR.pack={k,offer,picked:null};showPack();SR.pack.dealt=true;
+  SO.packs++;saveSO();PR.pack={k,offer,picked:null};showPack();PR.pack.dealt=true;renderApp();
 }
 function showPack(){
-  const P=SR.pack,p=PACKS[P.k];
-  openModal(`<h2>${p.n} pack</h2><p>${P.picked==null?'Keep one face. The other two turn into dust.':'Added to your collection.'}</p>
+  const P=PR.pack,p=PACKS[P.k];
+  openModal(`<h2>${p.n} pack</h2><p>${P.picked==null?'Keep one face. The other two become dust.':'Added to your collection.'}</p>
   <div class="pfaces">${P.offer.map((k,i)=>{const f=fromKey(k),r=RAR[k],done=P.picked!=null,me=P.picked===i;
-    return `<button class="pface r-${r} ${done?(me?'won':'gone'):''}" data-act="s-pick" data-i="${i}" style="--d:${i*.12}s;${P.dealt?'animation:none':''}" ${done?'disabled':''}>${dieHTML(f)}<b>${fname(f)}</b><span class="tier t-${RCLS[r]}">${RNAME[r]}</span><span class="cdesc">${stxt(f)}</span>${done&&!me?`<span class="pdust">+${DUSTV[r]} dust</span>`:''}<span class="cown">You own ${SO.inv[k]||0}</span></button>`}).join('')}</div>
-  <div class="mbtns">${P.picked==null?'':`<button class="btn you" data-act="s-again" ${SO.points>=p.p?'':'disabled'}>Open another (${p.p.toLocaleString()})</button><button class="btn ghost" data-act="s-loadout">Edit loadout</button><button class="btn ghost" data-act="close">Done</button>`}</div>`);
+    return `<button class="pface r-${r} ${done?(me?'won':'gone'):''}" data-act="p-keep" data-i="${i}" style="--d:${i*.12}s;${P.dealt?'animation:none':''}" ${done?'disabled':''}>${dieHTML(f)}<b>${fname(f)}</b><span class="tier t-${RNAME[r]}">${RNAME[r]}</span><span class="cdesc">${ptxt(f)}</span>${done&&!me?`<span class="pdust">+${DUSTV[r]} dust</span>`:`<span class="cown">You own ${SO.inv[k]||0}</span>`}</button>`}).join('')}</div>
+  <div class="mbtns">${P.picked==null?'':`<button class="btn you" data-act="p-again" ${SO.points>=p.p?'':'disabled'}>Open another (${p.p.toLocaleString()})</button><button class="btn ghost" data-act="close">Done</button>`}</div>`);
 }
-function pickPack(i){
-  const P=SR.pack;if(!P||P.picked!=null)return;P.picked=i;
-  P.offer.forEach((k,j)=>{if(j===i)SO.inv[k]=(SO.inv[k]||0)+1;else SO.dust+=DUSTV[RAR[k]]});
-  saveSO();showPack();renderSolo();
-}
+function keepFace(i){const P=PR.pack;if(!P||P.picked!=null)return;P.picked=i;P.offer.forEach((k,j)=>{if(j===i)SO.inv[k]=(SO.inv[k]||0)+1;else SO.dust+=DUSTV[RAR[k]]});saveSO();showPack();renderApp()}
 
-/* ---------- bosses (PvP rules against a fixed lane) ---------- */
-function startBoss(id){
+/* ---------- bosses and challenges: PvP rules ---------- */
+function startBoss(id,dice){
   const b=BOSSES.find(x=>x.id===id);if(!b)return;
   clearTimers();stopClock();stopAnim();closeModal();
-  const p=clone(SO.dice),n=p.length,bd=bossDice(b);
-  const c=Array.from({length:n},(_,i)=>clone(bd[i%bd.length]));
+  const p=dice.map(d=>clone(d.faces)),n=p.length,bd=bossDice(b);
   NAME.c=LN.c=b.name;
-  G={boss:b,skin:{p:SO.skins.slice(0,n),c:Array(n).fill(b.skin)},load:{p,c},round:0,wins:{p:0,c:0},total:{p:0,c:0},hp:{p:b.you,c:b.hp},maxhp:{p:b.you,c:b.hp},rerolls:{p:S.rerolls,c:0},mult:1,doublesUsed:0,cube:null,phase:'place',log:[],sel:null,odds:null,res:null,step:-1,tf:{}};
-  setApp('boss');log(`Boss fight: ${b.name}. ${b.desc}`,'head');startRound();
+  G={boss:b,skin:{p:dice.map(d=>d.skin||'classic'),c:Array(n).fill(b.skin)},load:{p,c:Array.from({length:n},(_,i)=>clone(bd[i%bd.length]))},round:0,wins:{p:0,c:0},total:{p:0,c:0},hp:{p:b.you,c:b.hp},maxhp:{p:b.you,c:b.hp},rerolls:{p:S.rerolls,c:0},mult:1,doublesUsed:0,cube:null,phase:'place',log:[],sel:null,odds:null,res:null,step:-1,tf:{}};
+  setView('match','boss');log(`Boss fight: ${b.name}. ${b.desc}`,'head');startRound();
 }
 function bossDone(w){
   const b=G.boss,first=!SO.boss[b.id];
   if(w==='p'){const pts=first?b.pts:Math.round(b.pts/2);SO.points+=pts;SO.boss[b.id]=(SO.boss[b.id]||0)+1;saveSO();
     openModal(`<h2>${b.name} is defeated</h2><div class="big" style="color:var(--you)">+${pts} points</div>${first?`<p>First win: you also get a free ${PACKS[b.pack].n} pack.</p>`:'<p>Repeat wins pay half points.</p>'}
-    <div class="mbtns">${first?`<button class="btn you" data-act="s-bosspack" data-k="${b.pack}">Open your free pack</button>`:''}<button class="btn ${first?'ghost':'you'}" data-act="s-bossback">Back to solo</button><button class="btn ghost" data-act="s-boss" data-k="${b.id}">Fight again</button></div>`)}
-  else openModal(`<h2>${b.name} wins</h2><p>${b.desc} Try a different loadout or placement.</p><div class="mbtns"><button class="btn you" data-act="s-boss" data-k="${b.id}">Try again</button><button class="btn ghost" data-act="s-loadout">Edit loadout</button><button class="btn ghost" data-act="s-bossback">Back to solo</button></div>`);
+    <div class="mbtns">${first?`<button class="btn you" data-act="p-bosspack" data-k="${b.pack}">Open your free pack</button>`:''}<button class="btn ${first?'ghost':'you'}" data-act="m-leave">Back</button><button class="btn ghost" data-act="p-again-boss" data-k="${b.id}">Fight again</button></div>`)}
+  else openModal(`<h2>${b.name} wins</h2><p>${b.desc} Try different dice or placements.</p><div class="mbtns"><button class="btn you" data-act="p-again-boss" data-k="${b.id}">Try again</button><button class="btn ghost" data-act="m-leave">Back</button></div>`);
+}
+function startChal(id){
+  const c=CHALS.find(x=>x.id===id);if(!c)return;
+  clearTimers();stopClock();stopAnim();closeModal();
+  const you=chalFaces(c.you),bot=chalFaces(c.bot),n=5;
+  NAME.c=LN.c='Bot';
+  G={chal:c,skin:{p:Array(n).fill('classic'),c:Array(n).fill('metal-2')},load:{p:you.map(f=>[f]),c:bot.map(f=>[f])},round:1,wins:{p:0,c:0},total:{p:0,c:0},hp:{p:40,c:c.hp},maxhp:{p:40,c:c.hp},rerolls:{p:0,c:0},mult:1,doublesUsed:0,cube:null,log:[],sel:null,odds:null,res:null,step:-1,tf:{},
+    rolled:{p:[0,0,0,0,0],c:[0,0,0,0,0]},lane:{p:Array(n).fill(null),c:[0,1,2,3,4]},placed:{p:Array(n).fill(false),c:Array(n).fill(true)},first:c.first,order:Array(n).fill('p'),ti:0,phase:'place',lastRound:null};
+  setView('match','chal');
+  log(`Challenge: ${c.name}. The bot has ${c.hp} HP. Deal ${c.hp} damage this round. ${c.first==='c'?'The bot':'You'} ${c.first==='c'?'acts':'act'} first in each slot.`,'head');
+  render();
+}
+function chalDone(){
+  const c=G.chal,{p,c:cs}=G.res,dmg=p-cs,ok=dmg>=c.hp,first=ok&&!SO.chal[c.id],i=CHALS.indexOf(c);
+  if(ok&&first){SO.chal[c.id]=1;SO.points+=100+i*50;SO.dust+=20+i*10;saveSO()}
+  G.phase='over';G.result={w:ok?'p':'c',why:'chal',d:0};render();
+  openModal(ok?`<h2>Solved!</h2><div class="big" style="color:var(--you)">${dmg} damage</div><p>${first?`+${100+i*50} points and +${20+i*10} dust.`:'Already solved before.'}</p><div class="mbtns">${CHALS[i+1]?`<button class="btn you" data-act="p-chalgo" data-k="${CHALS[i+1].id}">Next challenge</button>`:''}<button class="btn ghost" data-act="m-leave">Back</button></div>`
+   :`<h2>Not quite</h2><p>You dealt ${Math.max(0,dmg)} of the ${c.hp} damage needed (${p} to ${cs}).</p><p><b>Hint:</b> ${c.hint}</p><div class="mbtns"><button class="btn you" data-act="p-chalgo" data-k="${c.id}">Try again</button><button class="btn ghost" data-act="m-leave">Back</button></div>`);
 }
 
-/* ---------- solo input ---------- */
-let sdd=null;
-document.addEventListener('pointerdown',e=>{
-  if(APP!=='solo'||SR.phase!=='arrange'||anim||e.button>0)return;const t=e.target.closest('.sslot[data-sd]');if(!t)return;
-  sdd={i:+t.dataset.sd,x:e.clientX,y:e.clientY,el:t,g:null,over:null,id:e.pointerId};
-});
-document.addEventListener('pointermove',e=>{
-  if(!sdd||e.pointerId!==sdd.id)return;
-  if(!sdd.g){if(Math.hypot(e.clientX-sdd.x,e.clientY-sdd.y)<8)return;
-    const src=sdd.el.querySelector('.die');if(!src){sdd=null;return}const r=src.getBoundingClientRect();
-    const g=src.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';document.body.appendChild(g);
-    sdd.g=g;sdd.ox=sdd.x-r.left;sdd.oy=sdd.y-r.top;sdd.el.classList.add('dragging')}
-  e.preventDefault();sdd.g.style.transform=`translate(${e.clientX-sdd.ox}px,${e.clientY-sdd.oy}px) scale(1.1)`;
-  const u=document.elementFromPoint(e.clientX,e.clientY),sl=u&&u.closest('.sslot[data-sd]');
-  if(sdd.over!==sl){if(sdd.over)sdd.over.classList.remove('hot');sdd.over=sl;if(sl&&sl!==sdd.el)sl.classList.add('hot')}
-},{passive:false});
-const sEnd=drop=>{if(!sdd)return;const d=sdd;sdd=null;if(!d.g)return;d.g.remove();noClick=Date.now()+350;
-  if(drop&&d.over){const j=+d.over.dataset.sd;if(j!==d.i){[SR.order[d.i],SR.order[j]]=[SR.order[j],SR.order[d.i]];SR.sel=null}}renderSolo()};
-document.addEventListener('pointerup',e=>{if(sdd&&e.pointerId===sdd.id)sEnd(true)});
-document.addEventListener('pointercancel',e=>{if(sdd&&e.pointerId===sdd.id)sEnd(false)});
+/* ---------- input ---------- */
 document.addEventListener('keydown',e=>{
-  if(APP!=='solo'||!modal.hidden||SR.tab!=='roll')return;
-  if(e.code==='Space'&&!(e.target&&/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))){e.preventDefault();if(SR.phase==='arrange')soloScore();else soloRoll()}
+  if(APP!=='app')return;if(TAB!=='roll'||!modal.hidden)return;
+  if(e.code==='Space'&&!(e.target&&/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))){e.preventDefault();ptsRoll()}
 });
-function soloClick(t){
-  const a=t.dataset.act;
-  if(t.dataset.mode){setApp(t.dataset.mode);return true}
-  if(t.dataset.stab){SR.tab=t.dataset.stab;renderSolo();return true}
-  if(t.dataset.sd!=null){if(APP!=='solo'||SR.phase!=='arrange'||Date.now()<noClick)return true;const i=+t.dataset.sd;
-    if(SR.sel==null)SR.sel=i;else if(SR.sel===i)SR.sel=null;else{[SR.order[SR.sel],SR.order[i]]=[SR.order[i],SR.order[SR.sel]];SR.sel=null}renderSolo();return true}
-  if(!a||!a.startsWith('s-'))return false;
-  if(a==='s-roll')soloRoll();
-  else if(a==='s-score'){if(SR.phase==='arrange')soloScore()}
-  else if(a==='s-best'){SR.order=bestOrder(SR.order.map(d=>sFace(d))).map(i=>SR.order[i]);SR.sel=null;renderSolo()}
-  else if(a==='s-rr'){if(SR.sel!=null)soloReroll(SR.sel)}
-  else if(a==='s-pack')openPack(t.dataset.k);
-  else if(a==='s-again'){if(SR.pack)openPack(SR.pack.k)}
-  else if(a==='s-pick')pickPack(+t.dataset.i);
-  else if(a==='s-die'){if(SO.points>=DIE_PRICE&&nSO()<MAX_DICE){SO.points-=DIE_PRICE;SO.dice.push(Array.from({length:6},()=>({t:'blank'})));SO.skins.push('classic');SR.phase='ready';SR.rolled=[];SR.order=[];saveSO();renderSolo()}}
-  else if(a==='s-craft'){const k=t.dataset.k,c=CRAFT[RAR[k]];if(SO.dust>=c){SO.dust-=c;SO.inv[k]=(SO.inv[k]||0)+1;saveSO();renderSolo()}}
-  else if(a==='s-break'){const k=t.dataset.k;if(spare(k)>0){SO.inv[k]--;SO.dust+=DUSTV[RAR[k]];saveSO();renderSolo()}}
-  else if(a==='s-boss')startBoss(t.dataset.k);
-  else if(a==='s-bosspack'){closeModal();setApp('solo');SR.tab='packs';renderSolo();openPack(t.dataset.k,true)}
-  else if(a==='s-bossback'){closeModal();SR.tab='boss';setApp('solo')}
-  else if(a==='s-loadout'){closeModal();if(APP==='boss')setApp('solo');openSoloLoadout()}
-  else if(a==='s-reset'){if(confirmReset()){SO=soloDefault();saveSO();SR.phase='ready';SR.rolled=[];SR.order=[];SR.hist=[];closeModal();renderSolo()}}
+document.addEventListener('change',e=>{if(e.target.id==='pts-preset'){SO.ptsPreset=+e.target.value;PR.phase='ready';PR.faces=[];PR.res=null;saveSO();renderApp()}});
+function appClick(t){
+  if(t.dataset.tab){showTab(t.dataset.tab);return true}
+  if(t.dataset.sub){SUB[TAB]=t.dataset.sub;renderApp();return true}
+  const a=t.dataset.act;if(!a||!(a.startsWith('p-')||a.startsWith('m-')||a==='info'))return false;
+  if(a==='info'){document.body.classList.toggle('info');return true}
+  if(a==='m-leave'){leaveMatch();return true}
+  if(['p-pick','p-slot','p-die','p-new','p-del','p-points','p-newdie','p-ren'].includes(a)){presetClick(a,t);return true}
+  if(a==='p-rensave')renameSave(+t.dataset.k);
+  else if(a==='p-rencancel'){closeModal();if(SL.renBack==='prep')renderPrep();else renderApp()}
+  else if(a==='p-roll')ptsRoll();
+  else if(a==='p-pack')openPack(t.dataset.k);
+  else if(a==='p-again'){if(PR.pack)openPack(PR.pack.k)}
+  else if(a==='p-keep')keepFace(+t.dataset.i);
+  else if(a==='p-skin'){const s=SKV.find(x=>x.id===t.dataset.k);if(s&&SO.points>=s.price&&!SO.owned[s.id]){SO.points-=s.price;SO.owned[s.id]=1;saveSO();renderApp()}}
+  else if(a==='p-craft'){const k=t.dataset.k,c=CRAFT[RAR[k]];if(SO.dust>=c){SO.dust-=c;SO.inv[k]=(SO.inv[k]||0)+1;saveSO();renderApp()}}
+  else if(a==='p-break'){const k=t.dataset.k;if(spare(k)>0){SO.inv[k]--;SO.dust+=DUSTV[RAR[k]];saveSO();renderApp()}}
+  else if(a==='p-boss')openPrep('boss',t.dataset.k);
+  else if(a==='p-again-boss'){closeModal();const k=t.dataset.k;G=null;setView('app');openPrep('boss',k)}
+  else if(a==='p-bosspack'){const k=t.dataset.k;leaveMatch();TAB='shop';SUB.shop='packs';renderApp();openPack(k,true)}
+  else if(a==='p-cpu')openPrep('cpu');
+  else if(a==='p-online')openPrep('online');
+  else if(a==='p-go')startFromPrep();
+  else if(a==='p-prepcancel'){PREP=null;closeModal();renderApp()}
+  else if(a==='p-chal'||a==='p-chalgo')startChal(t.dataset.k);
+  else if(a==='p-esave')saveDie();
+  else if(a==='p-edel')deleteDie();
+  else if(a==='p-ecancel')edDone();
   return true;
 }
-let resetArm=0;function confirmReset(){if(Date.now()<resetArm)return true;resetArm=Date.now()+4000;const b=document.querySelector('[data-act=s-reset]');if(b)b.textContent='Tap again to erase';return false}
-
-/* ---------- solo loadout: the same 3D editor, limited to faces you own ---------- */
-function openSoloLoadout(){
-  E=clone(SO.dice).map(six);
-  ES={solo:true,skins:E.map((_,i)=>SO.skins[i]||'classic'),view:'grid',d:0,f:4,folded:false,cpu:'mirror',msg:'',rot:E.map((_,i)=>({x:-24,y:30+i*24}))};
-  renderEditor(true);
-}
-const edAvail=k=>(SO.inv[k]||0)-used(E,k);
 
 /* ---------- input ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-die],[data-slot],[data-act],[data-mode],[data-stab],[data-sd]');if(!t||t.disabled)return;
+  const t=e.target.closest('[data-die],[data-slot],[data-act],[data-tab],[data-sub]');if(!t||t.disabled)return;
   if(e.target===modal)return;
-  if(!(E&&ES&&Date.now()<(ES.block||0))&&!(anim&&!t.dataset.mode&&!t.dataset.stab)&&soloClick(t))return;
-  if(t.dataset.mode||t.dataset.stab||t.dataset.sd!=null)return;
+  if(!(E&&ES&&Date.now()<(ES.block||0))&&!(anim&&!t.dataset.tab&&t.dataset.act!=='m-leave')&&appClick(t))return;
+  if(t.dataset.tab||t.dataset.sub)return;
   if(E&&ES&&Date.now()<(ES.block||0))return;
   if(Date.now()<noClick&&(t.dataset.die!=null||t.dataset.slot!=null))return;
   if(anim&&!['new','settings','close','save','defaults'].includes(t.dataset.act))return;
+  if(!G&&(t.dataset.die!=null||t.dataset.slot!=null||['roll','rr','dbl','skip','next'].includes(t.dataset.act)))return;
   if(t.dataset.act==='roll'){if(G.phase==='ready'&&!act('roll'))rollAll();return}
   if(t.dataset.die!=null){if(G.phase==='place'&&turn()==='p'){const d=+t.dataset.die;G.sel=G.sel===d?null:d;render()}return}
   if(t.dataset.slot!=null){if(G.phase==='place'&&turn()==='p'&&G.sel!=null){if(!act('place',{d:G.sel,slot:+t.dataset.slot}))place('p',G.sel,+t.dataset.slot);else{G.sel=null;render()}}return}
@@ -1498,21 +1570,21 @@ document.addEventListener('click',e=>{
   if(a==='rr'){const d=G.sel;if(act('reroll',{d}))return;reroll('p',d);render();netFx('p',d);animateDice([['p',d]],900,()=>render())}
   else if(a==='dbl'){if(!act('dbl'))offer('p')}
   else if(a==='skip')skipRes();
-  else if(a==='next'){if(G.boss){if(G.phase==='roundEnd')startRound();return}if(act(G.phase==='over'?'new':'next',G.phase==='over'?myLoadoutMsg():{}))return;if(G.phase==='over')newMatch();else if(G.phase==='roundEnd')startRound()}
-  else if(a==='new'){closeModal();if(!act('new',myLoadoutMsg()))newMatch()}
+  else if(a==='next'){if(G.chal)return;if(G.boss){if(G.phase==='roundEnd')startRound();return}if(act(G.phase==='over'?'new':'next',G.phase==='over'?myLoadoutMsg():{}))return;if(G.phase==='over')newMatch();else if(G.phase==='roundEnd')startRound()}
+  else if(a==='new'){closeModal();if(!act('new',myLoadoutMsg())){newMatch();setView('match','pvp')}}
   else if(a==='online')openLobby();
   else if(a==='leave'){closeModal();leaveOnline(ONLINE&&ONLINE.conn?'You left the online match.':'')}
   else if(a==='settings')openSettings();
-  else if(a==='loadout'){if(APP==='pvp')openLoadout();else openSoloLoadout()}
-  else if(a==='close')closeModal();
-  else if(a==='save')saveSettings();
+  else if(a==='loadout')openPrep('cpu');
+  else if(a==='close'){closeModal();if(PREP)renderApp()}
+  else if(a==='save'){saveSettings();if(APP!=='match'){G=null;closeModal();renderApp()}else setView('match','pvp')}
   else if(a==='defaults'){S={...DEF,custom:S.custom};saveS();openSettings()}
   else if(a==='accept'){closeModal();if(act('accept'))return;G.phase='place';accept('p');render();later(cpuTurn,500)}
   else if(a==='fold'){closeModal();if(act('fold'))return;G.phase='place';fold('p')}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden&&G&&G.phase!=='offer')closeModal()});
 
-window.__rb={so:()=>SO,sr:()=>SR,g:()=>G,pts:v=>{SO.points=v;saveSO();renderSolo()},dust:v=>{SO.dust=v;saveSO();renderSolo()},place:(d,sl)=>place('p',d,sl),roll:()=>rollAll()};
+window.__rb={so:()=>SO,pr:()=>PR,g:()=>G,pts:v=>{SO.points=v;saveSO();renderApp()},dust:v=>{SO.dust=v;saveSO();renderApp()},place:(d,sl)=>place('p',d,sl),roll:()=>rollAll()};
 window.claude?.hot?.snapshot?.(()=>({G,sessionLP}));
 const start=d=>{
   if(d&&d.G){G=d.G;if(typeof d.sessionLP==='number')sessionLP=d.sessionLP;
@@ -1520,8 +1592,8 @@ const start=d=>{
     else if(G.phase==='rolling')rollAll();
     else if(G.phase==='offer'){render();showOffer()}
     else{render();if(G.phase==='place'&&turn()==='c')later(cpuTurn,600)}}
-  else newMatch();
-  setApp(new URLSearchParams(location.search).get('join')?'pvp':APP);
+  else G=null;
+  setView('app');
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 {const j=new URLSearchParams(location.search).get('join');if(j)setTimeout(()=>openLobby(j.slice(0,8)),300)}
