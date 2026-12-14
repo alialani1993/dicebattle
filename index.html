@@ -220,7 +220,11 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .c3f[data-side="3"]{transform:translate3d(calc(var(--h) * -1),0,0) rotateX(0deg) rotateY(-90deg)}
 .c3f[data-side="4"]{transform:translate3d(0,calc(var(--h) * -1),0) rotateX(90deg) rotateY(0deg)}
 .c3f[data-side="5"]{transform:translate3d(0,var(--h),0) rotateX(-90deg) rotateY(0deg)}
-.netstage{--u:calc(var(--s) + 10px);width:100%;height:calc(var(--u) * 3 + 24px);display:grid;place-items:center;perspective:900px;touch-action:none;margin:8px 0}
+.dc{display:block;pointer-events:none}
+.stage{position:relative}.stage .dc{position:absolute;left:50%;top:50%;width:calc(var(--s) * 1.9);height:calc(var(--s) * 1.9);transform:translate(-50%,-50%)}
+.netstage .dcn{position:absolute;left:50%;top:50%;width:calc(var(--s) * 2.6);height:calc(var(--s) * 2.6);transform:translate(-50%,-50%);opacity:0;transition:opacity .2s}
+.netstage.gl .dcn{opacity:1}.netstage.gl #netcube{visibility:hidden}
+.netstage{position:relative;--u:calc(var(--s) + 10px);width:100%;height:calc(var(--u) * 3 + 24px);display:grid;place-items:center;perspective:900px;touch-action:none;margin:8px 0}
 .netstage[data-cube]{cursor:grab}
 .open .c3f[data-side="3"]{transform:translate3d(calc(var(--u) * -1.5),0,0) rotateX(0deg) rotateY(0deg)}
 .open .c3f[data-side="0"]{transform:translate3d(calc(var(--u) * -.5),0,0) rotateX(0deg) rotateY(0deg)}
@@ -611,8 +615,8 @@ function skGen(k,v,un){
     let fd=0,fl=0,cnt=0;const Ld=.0072,Ll=.92,a=Math.round(sz*.28),w=sz-2*a;
     for(let f=0;f<nf;f+=4){const px=x.getImageData(f*sz+a,a,w,w).data;for(let i=0;i<px.length;i+=4*7){const L=.2126*lin(px[i])+.7152*lin(px[i+1])+.0722*lin(px[i+2]);cnt++;if((L+.05)/(Ld+.05)<3)fd++;if((Ll+.05)/(L+.05)<3)fl++}}
     const ink=fd<=fl?(fd/cnt>.15?'h':'d'):(fl/cnt>.15?'h':'l');
-    skStyle.textContent+=`.sk-${key}{--skin:url(${st.toDataURL('image/jpeg',.88)})}`;
-    skDone[key]={ink};
+    const url=st.toDataURL('image/jpeg',.88);skStyle.textContent+=`.sk-${key}{--skin:url(${url})}`;
+    skDone[key]={ink,url};
   }catch(e){skOK=false;skDone[key]=null}
 }
 const normSkin=k=>LEG[k]||k;
@@ -794,7 +798,7 @@ function footHTML(){return `<div class="lfoot">${ES.msg?`<p class="emsg">${ES.ms
 function gridHTML(){
   const pr=presets();
   return `<div class="lhead"><h2>Your loadout</h2><p>${E.length} dice. Drag a die to turn it, tap it to edit its faces.</p></div>
-  <div class="dgrid">${E.map((die,d)=>`<div class="dcard"><div class="stage" data-cube="${d}" aria-label="D${d+1}, tap to edit" role="button" tabindex="0">${cubeHTML(die,'c3-'+d,'div','','',d)}</div><b>D${d+1}</b><span class="estat">${stat(die)}</span></div>`).join('')}${E.length<8?'<button class="dcard add" data-eact="add"><span>+</span>Add a die<br>(all +1)</button>':''}</div>
+  <div class="dgrid">${E.map((die,d)=>`<div class="dcard"><div class="stage" data-cube="${d}" aria-label="D${d+1}, tap to edit" role="button" tabindex="0">${NOGL?cubeHTML(die,'c3-'+d,'div','','',d):`<canvas class="dc" data-d="${d}" data-edge="76" aria-hidden="true"></canvas>`}</div><b>D${d+1}</b><span class="estat">${stat(die)}</span></div>`).join('')}${E.length<8?'<button class="dcard add" data-eact="add"><span>+</span>Add a die<br>(all +1)</button>':''}</div>
   <details class="more"><summary>Saved loadouts and CPU opponent</summary>
   <h3>Saved loadouts</h3><div class="presets">${pr.map((x,i)=>`<div class="preset"><b>Slot ${i+1}</b><span>${x?(Array.isArray(x)?x:x.dice).length+' dice':'Empty'}</span><button class="mbtn" data-eact="psave" data-d="${i}">Save here</button><button class="mbtn" data-eact="pload" data-d="${i}" ${x?'':'disabled'}>Load</button></div>`).join('')}</div>
   <h3>CPU opponent</h3><select id="e-cpu" aria-label="CPU loadout"><option value="mirror" ${ES.cpu==='mirror'?'selected':''}>Uses the same loadout as you</option><option value="random" ${ES.cpu==='random'?'selected':''}>Gets a random loadout each match</option></select>
@@ -803,7 +807,7 @@ function gridHTML(){
 function editHTML(){
   const d=ES.d,die=E[d],f=die[ES.f];
   return `<div class="lhead"><button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button></div>
-  <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}</div>
+  <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
   <p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
   <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${PAL.map((x,i)=>`<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`).join('')}</div>
   <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div><p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>
@@ -822,9 +826,108 @@ function renderEditor(first,entering,mode){
   if(first)openModal(h,true);else card.innerHTML=h;
   card.classList.add('sheet');
   if(!first)card.scrollTop=entering?0:y;
-  if(ES.view==='grid'){E.forEach((_,d)=>{const c=$('#c3-'+d);if(c)c.style.transform=rotCSS(ES.rot[d])});startSpin()}
-  else{stopSpin();if(ES.anim)requestAnimationFrame(()=>requestAnimationFrame(applyNet))}
+  if(ES.view==='grid'){if(NOGL)E.forEach((_,d)=>{const c=$('#c3-'+d);if(c)c.style.transform=rotCSS(ES.rot[d])});startSpin()}
+  else{stopSpin();if(ES.anim)requestAnimationFrame(()=>requestAnimationFrame(applyNet));
+    // once folded, swap the CSS cube for the rendered one (after the fold animation)
+    const ns=$('#netstage');clearTimeout(ES.glT);if(ES.folded&&!NOGL)ES.glT=setTimeout(()=>ns&&ns.classList.add('gl'),ES.anim?720:0)}
+  startDieLoop();
 }
+
+/* ---------- real 3D dice for the loadout screen: a raymarched rounded cube, faces from a per-die texture, lit per pixel ---------- */
+const DFS=`precision highp float;
+uniform vec2 uRes;uniform mat3 uR;uniform float uView,uPow,uSpec,uMetal;uniform sampler2D uTex;
+float sd(vec3 q){vec3 d=abs(q)-vec3(.6);return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-.13;}
+void main(){vec2 p=(gl_FragCoord.xy/uRes*2.-1.)*uView;vec3 ro=uR*vec3(p,3.),rd=uR*vec3(0.,0.,-1.);
+float t=1.4,md=9.;bool hit=false;
+for(int i=0;i<56;i++){float d=sd(ro+rd*t);md=min(md,d);if(d<.0006){hit=true;break;}t+=d;if(t>4.6)break;}
+float px=2.*uView/uRes.x;float cov=hit?1.:clamp(1.-md/(px*1.3),0.,1.);if(cov<=0.){gl_FragColor=vec4(0.);return;}
+vec3 q=ro+rd*t;vec2 e=vec2(.0008,0.);vec3 no=normalize(vec3(sd(q+e.xyy)-sd(q-e.xyy),sd(q+e.yxy)-sd(q-e.yxy),sd(q+e.yyx)-sd(q-e.yyx)));
+vec3 a=abs(q);float k;vec2 uv;float h=.73;
+if(a.z>=a.x&&a.z>=a.y){if(q.z>0.){k=0.;uv=vec2(q.x,-q.y);}else{k=1.;uv=vec2(-q.x,-q.y);}}
+else if(a.x>=a.y){if(q.x>0.){k=2.;uv=vec2(-q.z,-q.y);}else{k=3.;uv=vec2(q.z,-q.y);}}
+else{if(q.y>0.){k=4.;uv=vec2(q.x,q.z);}else{k=5.;uv=vec2(q.x,-q.z);}}
+uv=clamp(uv/(2.*h)+.5,.004,.996);vec2 tc=vec2((mod(k,3.)+uv.x)/3.,(floor(k/3.)+uv.y)/2.);
+vec3 alb=texture2D(uTex,tc).rgb;
+`;
+const DFS2=DFS+`vec3 N=normalize(no*uR);vec3 V=vec3(0.,0.,1.),L=normalize(vec3(-.5,.6,.75)),H=normalize(L+V);
+float sec=max(min(a.x,a.y),min(max(a.x,a.y),a.z));float edge=smoothstep(.6,.72,sec);
+float dif=max(dot(N,L),0.),spc=pow(max(dot(N,H),0.),uPow)*uSpec,fr=pow(1.-max(N.z,0.),3.);
+vec3 col;
+if(uMetal>.5){vec3 R=reflect(-V,N);float env=mix(.22,1.05,smoothstep(-.05,.35,R.y))+.35*smoothstep(.06,0.,abs(R.y-.12));col=alb*(.25+env*.95)+vec3(spc)*1.2;}
+else col=alb*(.34+.76*dif)+vec3(spc)+fr*.18;
+col*=1.-edge*.18;col+=edge*dif*.08;
+gl_FragColor=vec4(clamp(col,0.,1.)*cov,cov);}`;
+
+let dgl=null,dLoop=0,NOGL=false;const dTex={};
+function dInit(){
+  const c=document.createElement('canvas');c.width=c.height=8;
+  const gl=c.getContext('webgl',{preserveDrawingBuffer:true,premultipliedAlpha:true,alpha:true,antialias:false});if(!gl)throw 0;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,DFS2));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw gl.getProgramInfoLog(pr);gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  const U={};['uRes','uR','uView','uPow','uSpec','uMetal','uTex'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+  dgl={c,gl,U};
+}
+const FAMBG={num:'#f6ecdb',mult2:'#e6b450',total2:'#e6b450',blank:'#e9dcc6'},FAMINK={num:'#2b1a14',mult2:'#3a2200',total2:'#3a2200',blank:'#a08878'};
+const ABC={lock:'#a9bbff',steal:'#ff9b7a',shield:'#5fd8c8',snuff:'#d4a8ff',reverse:'#f5e663',swap:'#9cf07a',anchor:'#cfd3e0',reroll:'#ffb35c'};
+const skImgs={};
+function skImg(k,v){const key=k+'-'+v+'-u';skCls(k,v,1);const r=skDone[key];if(!r||!r.url)return null;
+  let im=skImgs[key];if(!im){im=new Image();im.onload=()=>{for(const x in dTex)if(dTex[x].sk===key)dTex[x].dirty=true};im.src=r.url;skImgs[key]=im}return im.complete&&im.naturalWidth?im:null}
+function drawFace(x,X,Y,S,f,sk){
+  const t=f.t,ab=!(t in FAMBG);let ink;
+  if(sk){const im=skImg(sk.k,sk.v);if(im)x.drawImage(im,X,Y,S,S);else{x.fillStyle='#3a3040';x.fillRect(X,Y,S,S)}
+    const r=skDone[sk.k+'-'+sk.v]||{};ink=r.ink==='d'?'#1d1020':'#fff6ec';
+    if(r.ink==='h'){x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=S*.05}else if(r.ink==='d'){x.shadowColor='rgba(255,255,255,.35)';x.shadowBlur=S*.02}}
+  else{x.fillStyle=ab?'#262b36':FAMBG[t];x.fillRect(X,Y,S,S);ink=ab?ABC[t]:FAMINK[t]}
+  x.fillStyle=ink;x.strokeStyle=ink;x.textAlign='center';x.textBaseline='middle';const cx=X+S/2,cy=Y+S/2,F='Rubik, system-ui, sans-serif';
+  if(t==='num'){x.font=`800 ${S*.5}px ${F}`;x.fillText(String(f.v),cx,cy+S*.03)}
+  else if(t==='blank'){x.font=`800 ${S*.5}px ${F}`;x.fillText('?',cx,cy+S*.03)}
+  else if(t==='mult2'||t==='total2'){x.font=`800 ${S*.34}px ${F}`;x.fillText('×2',cx,cy-S*.06);x.font=`600 ${S*.13}px ${F}`;x.fillText(t==='mult2'?'next':'total',cx,cy+S*.22)}
+  else if(sk){x.save();x.translate(cx-S*.21,cy-S*.29);x.scale(S*.42/24,S*.42/24);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D(ICON[t].replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"\/>/g,(m,a,b,r)=>`<path d="M${+a-+r} ${b}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0"/>`).replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+"\/>/g,(m,a,b,w,h)=>`<path d="M${a} ${b}h${w}v${h}h${-w}z"/>`).match(/d="([^"]+)"/g).map(z=>z.slice(3,-1)).join(' ')));x.restore();
+    x.font=`600 ${S*.13}px ${F}`;x.fillText(ABN[t],cx,cy+S*.27)}
+  else{x.font=`700 ${S*.17}px ${F}`;x.fillText(ABN[t],cx,cy)}
+  x.shadowBlur=0;x.shadowColor='transparent';
+}
+function dieTex(die,sk){
+  const key=JSON.stringify(die)+'|'+(sk?sk.k+sk.v:'c');let T=dTex[key];
+  if(T&&!T.dirty)return T.tex;
+  const S=160,cv=document.createElement('canvas');cv.width=S*3;cv.height=S*2;const x=cv.getContext('2d');
+  six(die).forEach((f,i)=>drawFace(x,(i%3)*S,Math.floor(i/3)*S,S,f,sk));
+  const {gl}=dgl;const tex=T?T.tex:gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  dTex[key]={tex,dirty:false,sk:sk?sk.k+'-'+sk.v+'-u':null};return tex;
+}
+function drawDie(cv,die,sk,rot){
+  const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),hgt=Math.round(cv.clientHeight*dpr);if(!w||!hgt)return;
+  if(cv.width!==w||cv.height!==hgt){cv.width=w;cv.height=hgt}
+  const {c,gl,U}=dgl;if(c.width<w||c.height<hgt){c.width=Math.max(c.width,w);c.height=Math.max(c.height,hgt)}
+  gl.viewport(0,0,w,hgt);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  const m=rotM(rot),A=[[m.m11,m.m21,m.m31],[m.m12,m.m22,m.m32],[m.m13,m.m23,m.m33]],F=[1,-1,1];
+  // object->view in GL axes is F·A·F; the shader wants view->object, its transpose; WebGL takes columns
+  const R=[0,1,2].map(i=>[0,1,2].map(j=>F[i]*A[i][j]*F[j]));const Rt=[0,1,2].map(i=>[0,1,2].map(j=>R[j][i]));
+  gl.uniformMatrix3fv(U.uR,false,new Float32Array([Rt[0][0],Rt[1][0],Rt[2][0],Rt[0][1],Rt[1][1],Rt[2][1],Rt[0][2],Rt[1][2],Rt[2][2]]));
+  const edge=+cv.dataset.edge||76;gl.uniform2f(U.uRes,w,hgt);gl.uniform1f(U.uView,(cv.clientWidth/2)/edge*1.46);
+  const g=GLOSS[sk?sk.k:'classic']||GLOSS.classic;gl.uniform1f(U.uPow,g[0]*1.6);gl.uniform1f(U.uSpec,g[1]*.9);gl.uniform1f(U.uMetal,sk&&sk.k==='metal'?1:0);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,dieTex(die,sk));gl.uniform1i(U.uTex,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  const x=cv.getContext('2d');x.clearRect(0,0,w,hgt);x.drawImage(c,0,c.height-hgt,w,hgt,0,0,w,hgt);
+}
+function startDieLoop(){
+  if(dLoop)return;
+  if(NOGL)return;
+  const tick=()=>{dLoop=0;if(!E||modal.hidden)return;
+    try{if(!dgl)dInit();card.querySelectorAll('canvas.dc').forEach(cv=>{const d=+cv.dataset.d;if(!E[d])return;
+      if(cv.dataset.net&&!cv.closest('.netstage.gl'))return;
+      drawDie(cv,E[d],edSkin(d),cv.dataset.net?ES.nrot:ES.rot[d])})}
+    catch(err){console.warn('3D dice unavailable, using CSS cubes',err);NOGL=true;renderEditor();return}
+    dLoop=requestAnimationFrame(tick)};
+  dLoop=requestAnimationFrame(tick);
+}
+
 function startSpin(){
   stopSpin();if(calm)return;
   const tick=()=>{if(!E||ES.view!=='grid'||modal.hidden){spin=0;return}
@@ -836,18 +939,18 @@ function stopSpin(){if(spin)cancelAnimationFrame(spin);spin=0}
 function openDie(d){ES.block=Date.now()+400;ES.view='edit';ES.d=d;ES.f=4;ES.folded=false;ES.nrot={...(ES.rot[d]||{x:-24,y:30})};renderEditor(false,true)}
 card.addEventListener('pointerdown',e=>{
   if(!E)return;const st=e.target.closest('[data-cube]');if(!st)return;
-  const k=st.dataset.cube,r=k==='net'?ES.nrot:ES.rot[+k],c=st.querySelector('.c3');
-  drag={k,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,c};c.classList.add('drag');
+  const k=st.dataset.cube,c=k==='net'?st.querySelector('.c3'):null;
+  drag={k,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,c};if(c)c.classList.add('drag');
   try{st.setPointerCapture(e.pointerId)}catch(err){}
 });
 card.addEventListener('pointermove',e=>{
   if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
   const r=drag.k==='net'?ES.nrot:ES.rot[+drag.k];turnBy(r,-(e.clientY-drag.ly)*.7,(e.clientX-drag.lx)*.7);drag.lx=e.clientX;drag.ly=e.clientY;
-  drag.c.style.transform=rotCSS(r);
+  if(drag.c)drag.c.style.transform=rotCSS(r);
 });
-const endDrag=()=>{if(!drag)return;const d=drag;drag=null;d.c.classList.remove('drag');if(!d.moved&&d.k!=='net')openDie(+d.k)};
-card.addEventListener('pointerup',endDrag);card.addEventListener('pointercancel',()=>{if(drag){drag.c.classList.remove('drag');drag=null}});
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.c)d.c.classList.remove('drag');if(!d.moved&&d.k!=='net')openDie(+d.k)};
+card.addEventListener('pointerup',endDrag);card.addEventListener('pointercancel',()=>{if(drag){if(drag.c)drag.c.classList.remove('drag');drag=null}});
 card.addEventListener('keydown',e=>{const st=e.target.closest&&e.target.closest('.stage[data-cube]');if(st&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDie(+st.dataset.cube)}});
 card.addEventListener('change',e=>{if(E&&e.target.id==='e-cpu')ES.cpu=e.target.value});
 card.addEventListener('click',e=>{
