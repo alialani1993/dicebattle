@@ -5,7 +5,7 @@ A dice battle prototype: roll in public, take turns placing dice into a five-slo
 The game is laid out like a phone app, with four tabs:
 
 - **Roll:** tap to roll five dice for points. Numbers, ×2 Next and ×2 Total score; the game arranges the best order.
-- **Loadout:** keep as many dice as you like, edit their faces and skins, and save presets of five dice.
+- **Loadout:** keep as many dice as you like in one grid. In Pick dice mode, tap dice to pick the five a preset uses; in Edit dice mode, tap a die to edit its faces and skin.
 - **Shop:** buy face packs and dice skins with points. Skins come in sets (Starter, Classes, Gemstones, Cosmos); tap one to turn it in 3D and pick its color.
 - **Craft:** break spare faces into dust, and spend dust to craft the faces you want.
 - **Battle:** fight bosses, solve challenge puzzles, or play PvP against the CPU or a friend online.

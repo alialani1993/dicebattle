@@ -98,7 +98,12 @@ body[data-app=match] .tabbar{display:none}
 .pacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:none}.pacts .mbtn{min-height:38px;font-size:14px}
 .dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:120px;align-content:start;padding:2px}
 .dcardm{display:grid;justify-items:center;gap:4px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:8px 6px;color:var(--ink);cursor:pointer;font:600 13px Rubik,system-ui,sans-serif}
-.dcardm.inp{border-color:rgba(53,208,192,.45)}.dcardm .dtag{color:var(--mute);font-size:12px}
+.dcardm.inp{border-color:var(--you);background:rgba(53,208,192,.16)}.dcardm.edm{border-color:rgba(246,236,219,.16)}.dcardm.edm.inp{border-color:var(--you)}
+.dcardm .dtag{display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px}.dcardm .dtag i{display:grid;width:16px;height:16px}.dcardm .dtag svg{width:16px;height:16px}.dchk{color:var(--you)}.dpen{color:var(--ink)}
+.lmode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:4px;flex:none}
+.lmode button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer}.lmode button[aria-checked="true"]{background:var(--felt);color:var(--ink)}
+.lstat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:none;padding:0 2px}.lstat b{font-size:16px}.lstat span{font-size:13px;color:var(--mute);text-align:right}.lstat .warn{color:var(--gold)}
+.pchip.more{margin-left:auto;min-width:44px;padding:0 10px}.dcardm .dtag{color:var(--mute);font-size:12px}
 .dcardm.newd{border:2px dashed var(--line);background:none;color:var(--mute);align-content:center;min-height:90px}.dcardm.newd span{font-size:28px;line-height:1;color:var(--ink)}
 .pity{background:rgba(0,0,0,.22);border-radius:12px;padding:8px 12px;display:grid;gap:4px;font-size:14px;color:var(--mute)}.pity .bar b{background:#d0a6ff}
 .packs{display:grid;gap:8px}
@@ -138,7 +143,7 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 .bdice{display:flex;gap:3px}.bdice .die{width:30px}.bdice .die b{font-size:13px}.bdice .die i{display:none}.bdice .die svg{width:62%}.bdice .die b.w{font-size:7px}
 .cnum{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800}.cnum.done{background:var(--you);color:#062520}
 .pvpm{display:grid;gap:8px}
-.prep h2{margin-bottom:2px}.prep{display:flex;flex-direction:column;gap:8px}.prep .dlist{max-height:30vh}
+.prep h2{margin-bottom:2px}.prep{display:flex;flex-direction:column;gap:8px}.prep .dlist{max-height:40vh}.prep .pbar{flex-wrap:wrap}
 .eface.na{opacity:.3}.eface .cnt{display:block;font-size:11px;color:var(--mute);font-weight:600}
 @media(max-width:400px){.pk{padding:8px 10px}.pk h3{font-size:16px}.bc{padding:8px 10px;gap:8px}.bdice{display:none}.bc.boss{grid-template-columns:minmax(0,1fr) auto}}
 </style>
@@ -2034,13 +2039,15 @@ function rollView(){
 function dieCard(die,extra=''){return `<span class="dmini">${die.faces.map(f=>dieHTML(f,skinOfDie(die,die.id))).join('')}</span>${extra}`}
 function presetPanel(ctx){
   const p=preById(SL.preset||(ctx==='prep'?SO.batPreset:SO.ptsPreset));SL.preset=p.id;
-  const chips=SO.presets.map(x=>`<button class="pchip ${x.id===p.id?'on':''}" data-act="p-pick" data-k="${x.id}">${esc(x.name)}${x.id===SO.ptsPreset?' <i>· rolling</i>':''}</button>`).join('');
-  const slots=[0,1,2,3,4].map(i=>{const d=dieById(p.dice[i]);return `<button class="pslotc ${SL.slot===i?'on':''}" data-act="p-slot" data-i="${i}" aria-label="Slot ${i+1}: ${d?'die '+d.id:'empty'}">${d?dieCard(d):'<span class="empty">Empty</span>'}<b>${i+1}</b></button>`}).join('');
-  const list=SO.dice.map(d=>{const at=p.dice.indexOf(d.id);return `<button class="dcardm ${at>=0?'inp':''}" data-act="p-die" data-k="${d.id}" aria-label="Die ${d.id}${at>=0?', in slot '+(at+1):''}">${dieCard(d,`<span class="dtag">${at>=0?'Slot '+(at+1):'#'+d.id}</span>`)}</button>`}).join('');
-  return `<div class="pbar" role="group" aria-label="Presets">${chips}<button class="pchip add" data-act="p-new" aria-label="New preset">+ New</button></div>
-  <div class="pslots">${slots}</div>
-  <div class="pacts"><button class="mbtn" data-act="p-ren">Rename</button><button class="mbtn" data-act="p-del" ${SO.presets.length>1?'':'disabled'}>Delete</button>${ctx==='load'?`<button class="mbtn" data-act="p-points" ${p.id===SO.ptsPreset?'disabled':''}>${p.id===SO.ptsPreset?'Used for points':'Use for points'}</button>`:''}</div>
-  <p class="hint">${SL.slot!=null?`Tap a die below to put it in slot ${SL.slot+1}.`:'Tap a slot, then a die, to swap dice. Tap a die on its own to edit it.'}</p>
+  const pick=(SL.mode||'pick')==='pick',n=presetDice(p).length;
+  const chips=SO.presets.map(x=>`<button class="pchip ${x.id===p.id?'on':''}" data-act="p-pick" data-k="${x.id}" aria-pressed="${x.id===p.id}">${esc(x.name)}${x.id===SO.ptsPreset?' <i>· rolling</i>':''}</button>`).join('');
+  const chk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',pen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+  const list=SO.dice.map(d=>{const on=p.dice.includes(d.id);
+    return `<button class="dcardm ${on?'inp':''} ${pick?'':'edm'}" data-act="p-die" data-k="${d.id}" ${pick?`aria-pressed="${on}"`:''} aria-label="${pick?`Die ${d.id}${on?', picked':''}`:`Edit die ${d.id}`}">${dieCard(d,`<span class="dtag"><span>#${d.id}</span>${on?`<i class="dchk">${chk}</i>`:''}${pick?'':`<i class="dpen">${pen}</i>`}</span>`)}</button>`}).join('');
+  return `<div class="pbar" role="group" aria-label="Presets">${chips}<button class="pchip add" data-act="p-new" aria-label="New preset">+ New</button><button class="pchip more" data-act="p-more" aria-expanded="${!!SL.more}" aria-label="Preset actions">···</button></div>
+  ${SL.more?`<div class="pacts"><button class="mbtn" data-act="p-ren">Rename</button><button class="mbtn" data-act="p-del" ${SO.presets.length>1?'':'disabled'}>Delete</button>${ctx==='load'?`<button class="mbtn" data-act="p-points" ${p.id===SO.ptsPreset?'disabled':''}>${p.id===SO.ptsPreset?'Used for points':'Use for points'}</button>`:''}</div>`:''}
+  <div class="lmode" role="radiogroup" aria-label="What tapping a die does"><button role="radio" aria-checked="${pick}" data-act="p-mode" data-k="pick">Pick dice</button><button role="radio" aria-checked="${!pick}" data-act="p-mode" data-k="edit">Edit dice</button></div>
+  <div class="lstat"><b>${pick?`${n} of 5 picked for ${esc(p.name)}`:'Tap a die to edit it'}</b><span class="${SL.msg?'warn':''}">${SL.msg||(pick?'Tap to pick or drop':'Faces and skin')}</span></div>
   <div class="dlist">${list}<button class="dcardm newd" data-act="p-newdie"><span>+</span>New die</button></div>`;
 }
 function loadView(){return presetPanel('load')}
@@ -2096,7 +2103,7 @@ function renderApp(){
   v.innerHTML=TAB==='roll'?rollView():TAB==='load'?loadView():TAB==='shop'?shopView():TAB==='craft'?craftView():battleView();
   const y2=v.querySelector('.dlist,.clist,.blist,.skgrid');if(y2)y2.scrollTop=sy;
 }
-function showTab(t){if(anim)stopAnim();if(APP==='match')return;TAB=t;SL.slot=null;if(t==='load')SL.preset=SO.ptsPreset;try{localStorage.setItem('rb-tab',t)}catch(e){}if(PR.phase==='rolling')PR.phase='ready';renderApp()}
+function showTab(t){if(anim)stopAnim();if(APP==='match')return;TAB=t;SL.slot=null;SL.mode='pick';SL.more=false;SL.msg=null;if(t==='load')SL.preset=SO.ptsPreset;try{localStorage.setItem('rb-tab',t)}catch(e){}if(PR.phase==='rolling')PR.phase='ready';renderApp()}
 function setView(m,kind){
   APP=m;document.body.dataset.app=m;document.body.dataset.kind=kind||'';document.body.classList.remove('info');
   $('#views-app').hidden=m==='match';$('#pvp').hidden=m!=='match';
@@ -2112,9 +2119,15 @@ function leaveMatch(){
 function assign(i,id){const p=preById(SL.preset),at=p.dice.indexOf(id);if(at>=0)p.dice[at]=p.dice[i];p.dice[i]=id;SL.slot=null;saveSO()}
 function presetClick(a,t){
   const p=preById(SL.preset);
-  if(a==='p-pick'){SL.preset=+t.dataset.k;SL.slot=null}
-  else if(a==='p-slot'){const i=+t.dataset.i;SL.slot=SL.slot===i?null:i}
-  else if(a==='p-die'){const id=+t.dataset.k;if(SL.slot!=null)assign(SL.slot,id);else{openDieEditor(id,PREP?'prep':'load');return}}
+  if(a==='p-pick'){SL.preset=+t.dataset.k;SL.slot=null;SL.msg=null}
+  else if(a==='p-mode'){SL.mode=t.dataset.k;SL.msg=null}
+  else if(a==='p-more'){SL.more=!SL.more}
+  else if(a==='p-die'){const id=+t.dataset.k;SL.msg=null;
+    if(SL.mode==='edit'){openDieEditor(id,PREP?'prep':'load');return}
+    const at=p.dice.indexOf(id);
+    if(at>=0)p.dice[at]=null;
+    else{let k=p.dice.findIndex(x=>!dieById(x));if(k<0&&p.dice.length<5)k=p.dice.length;if(k<0)SL.msg='All 5 picked. Tap a picked die to drop it.';else p.dice[k]=id}
+    saveSO()}
   else if(a==='p-new'){const np={id:SO.nextPreset++,name:'Preset '+SO.nextPreset,dice:p.dice.slice()};np.name='Preset '+(SO.presets.length+1);SO.presets.push(np);SL.preset=np.id;saveSO()}
   else if(a==='p-del'){if(SO.presets.length<2)return;SO.presets=SO.presets.filter(x=>x.id!==p.id);if(SO.ptsPreset===p.id)SO.ptsPreset=SO.presets[0].id;if(SO.batPreset===p.id)SO.batPreset=SO.presets[0].id;SL.preset=SO.presets[0].id;saveSO()}
   else if(a==='p-points'){SO.ptsPreset=p.id;saveSO()}
@@ -2157,14 +2170,14 @@ function renameSave(id){const p=preById(id),v=($('#ren').value||'').trim().slice
 
 /* ---------- before a battle: pick the five dice to bring, with a chance to edit ---------- */
 function openPrep(kind,arg){
-  PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;renderPrep();
+  PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;SL.mode='pick';SL.more=false;SL.msg=null;renderPrep();
 }
 function renderPrep(){
   const k=PREP.kind,b=k==='boss'?BOSSES.find(x=>x.id===PREP.arg):null;
   const title=k==='boss'?`Fight ${b.name}`:k==='online'?'Play online':'Play the CPU';
   const p=preById(SL.preset),ok=presetDice(p).length===5;
-  openModal(`<div class="prep"><h2>${title}</h2><p>Choose the five dice you bring. Edits save to the preset.</p>${presetPanel('prep')}
-  <div class="mbtns"><button class="btn you" data-act="p-go" ${ok?'':'disabled'}>${ok?'Start':'Fill all 5 slots'}</button><button class="btn ghost" data-act="p-prepcancel">Cancel</button></div></div>`,true);
+  openModal(`<div class="prep"><h2>${title}</h2><p>Pick the five dice you bring. Changes save to the preset.</p>${presetPanel('prep')}
+  <div class="mbtns"><button class="btn you" data-act="p-go" ${ok?'':'disabled'}>${ok?'Start':'Pick 5 dice'}</button><button class="btn ghost" data-act="p-prepcancel">Cancel</button></div></div>`,true);
 }
 function startFromPrep(){
   const p=preById(SL.preset),dice=presetDice(p);if(dice.length<5)return;
@@ -2253,7 +2266,7 @@ function appClick(t){
   const a=t.dataset.act;if(!a||!(a.startsWith('p-')||a.startsWith('m-')||a==='info'))return false;
   if(a==='info'){document.body.classList.toggle('info');return true}
   if(a==='m-leave'){leaveMatch();return true}
-  if(['p-pick','p-slot','p-die','p-new','p-del','p-points','p-newdie','p-ren'].includes(a)){presetClick(a,t);return true}
+  if(['p-pick','p-mode','p-more','p-die','p-new','p-del','p-points','p-newdie','p-ren'].includes(a)){presetClick(a,t);return true}
   if(a==='p-rensave')renameSave(+t.dataset.k);
   else if(a==='p-rencancel'){closeModal();if(SL.renBack==='prep')renderPrep();else renderApp()}
   else if(a==='p-roll')ptsRoll();
