@@ -6,7 +6,8 @@ The game is laid out like a phone app, with four tabs:
 
 - **Roll:** tap to roll five dice for points. Numbers, ×2 Next and ×2 Total score; the game arranges the best order.
 - **Loadout:** keep as many dice as you like, edit their faces and skins, and save presets of five dice.
-- **Shop:** buy face packs and dice skins with points, and craft faces with dust. Skins come in sets (Starter, Classes, Gemstones, Cosmos); tap one to turn it in 3D and pick its color.
+- **Shop:** buy face packs and dice skins with points. Skins come in sets (Starter, Classes, Gemstones, Cosmos); tap one to turn it in 3D and pick its color.
+- **Craft:** break spare faces into dust, and spend dust to craft the faces you want.
 - **Battle:** fight bosses, solve challenge puzzles, or play PvP against the CPU or a friend online.
 
 Progress is saved in your browser.

@@ -62,7 +62,7 @@ main{max-width:780px;margin:0 auto;padding:4px 12px 14px}
 #views-app,#pvp{position:absolute;inset:0;overflow-y:auto}
 .view{max-width:620px;margin:0 auto;padding:4px 14px 12px;height:100%;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
 #views-app{overflow:hidden}
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:#240a10;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:#240a10;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar button{min-height:54px;border:0;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;gap:0;padding:4px 0}
 .tabbar button svg{width:22px;height:22px}
 .tabbar button[aria-selected="true"]{color:var(--gold)}
@@ -107,7 +107,7 @@ body[data-app=match] .tabbar{display:none}
 .p-bronze{border-left-color:#c98a52}.p-silver{border-left-color:#cfd6e0}.p-gold{border-left-color:#e6b450}
 .skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:0;align-content:start}
 .skc{display:grid;justify-items:center;gap:3px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 6px;text-align:center;font-size:14px}
-.skgrid.sets{display:block}.skset{margin:0 0 14px}.skhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px 0}.skhead h3{margin:0;font-size:17px}.skhead span{font-size:13px;opacity:.75}
+.chint{margin:0 2px 8px}.skgrid.sets{display:block}.skset{margin:0 0 14px}.skhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px 0}.skhead h3{margin:0;font-size:17px}.skhead span{font-size:13px;opacity:.75}
 .skblurb{margin:2px 2px 8px;font-size:13px;opacity:.75}.skitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cursor:pointer;min-height:44px}button.skc:hover{border-color:rgba(255,255,255,.3)}button.skc:focus-visible{outline:2px solid var(--you);outline-offset:2px}
 .skc .sw{display:flex;gap:4px}.skc .sw i,.isw i{display:block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}.skc .sw i.own{box-shadow:0 0 0 2px var(--you)}
@@ -143,7 +143,7 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 @media(max-width:400px){.pk{padding:8px 10px}.pk h3{font-size:16px}.bc{padding:8px 10px;gap:8px}.bdice{display:none}.bc.boss{grid-template-columns:minmax(0,1fr) auto}}
 </style>
 <div id="views">
-<div id="views-app"><section class="view" id="v-roll" aria-label="Roll"></section><section class="view" id="v-load" aria-label="Loadout" hidden></section><section class="view" id="v-shop" aria-label="Shop" hidden></section><section class="view" id="v-battle" aria-label="Battle" hidden></section></div>
+<div id="views-app"><section class="view" id="v-roll" aria-label="Roll"></section><section class="view" id="v-load" aria-label="Loadout" hidden></section><section class="view" id="v-craft" aria-label="Craft" hidden></section><section class="view" id="v-shop" aria-label="Shop" hidden></section><section class="view" id="v-battle" aria-label="Battle" hidden></section></div>
 <main id="pvp">
 <section class="score" aria-label="Scoreboard">
   <div class="who c" id="sc-c"></div>
@@ -280,7 +280,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 </section>
 </main>
 </div>
-<nav class="tabbar app-only" aria-label="Sections"><button data-tab="roll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></svg>Roll</button><button data-tab="load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Loadout</button><button data-tab="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button><button data-tab="battle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M15 5h4v4"/><path d="M19 19 5 5M5 9V5h4"/></svg>Battle</button></nav>
+<nav class="tabbar app-only" aria-label="Sections"><button data-tab="roll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></svg>Roll</button><button data-tab="load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Loadout</button><button data-tab="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button><button data-tab="craft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14 4 6 6-3 3-6-6z"/><path d="m11 7-7 7 3 3 7-7"/><path d="M4 20h7"/></svg>Craft</button><button data-tab="battle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M15 5h4v4"/><path d="M19 19 5 5M5 9V5h4"/></svg>Battle</button></nav>
 
 <style>
 .modal{position:fixed;inset:0;background:rgba(10,2,5,.7);display:grid;place-items:center;padding:16px;z-index:10}
@@ -1980,7 +1980,7 @@ const PERM={};
 function permsOf(n){if(PERM[n])return PERM[n];const go=a=>a.length<2?[a]:a.flatMap((x,i)=>go([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));return PERM[n]=go([...Array(n).keys()])}
 
 let APP='app',TAB='roll',SUB={shop:'packs',battle:'boss'},PR={phase:'ready',faces:[],order:[],res:null,last:null,hist:[]},SL={preset:null,slot:null},PREP=null;
-try{const t=localStorage.getItem('rb-tab');if(['roll','load','shop','battle'].includes(t))TAB=t}catch(e){}
+try{const t=localStorage.getItem('rb-tab');if(['roll','load','shop','craft','battle'].includes(t))TAB=t}catch(e){}
 
 function ptsRoll(){
   if(anim||PR.phase==='rolling')return;
@@ -2045,7 +2045,7 @@ function presetPanel(ctx){
 }
 function loadView(){return presetPanel('load')}
 function shopView(){
-  const sub=SUB.shop,seg=`<nav class="seg" role="tablist">${[['packs','Face packs'],['skins','Dice skins'],['craft','Craft']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
+  const sub=SUB.shop,seg=`<nav class="seg" role="tablist">${[['packs','Face packs'],['skins','Dice skins']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
   if(sub==='packs'){const left=PITY-SO.pity;
     return seg+`<div class="pity"><span><b>Epic guarantee</b> · ${left<=1?'next pack':`within ${left} packs`}</span><div class="bar"><b style="width:${SO.pity/PITY*100}%"></b></div></div>
     <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pk p-${k}"><div><h3>${p.n} pack</h3><p><span class="t-Common">${p.o.C}%</span> · <span class="t-Rare">${p.o.R}%</span> · <span class="t-Epic">${p.o.E}%</span> per face</p></div><button class="btn you" data-act="p-pack" data-k="${k}" ${SO.points>=p.p?'':'disabled'}>${p.p.toLocaleString()}</button></div>`).join('')}</div>
@@ -2053,7 +2053,9 @@ function shopView(){
   if(sub==='skins')return seg+`<div class="skgrid sets">${SHOP.map(set=>{const all=set.items.flatMap(it=>it.vars),own=all.filter(v=>SO.owned[v.id]).length;
     return `<section class="skset" aria-label="${set.name}"><div class="skhead"><h3>${set.name}</h3><span>${own} of ${all.length} owned</span></div><p class="skblurb">${SETBLURB[set.id]}</p><div class="skitems">${set.items.map(it=>{const o=it.vars.filter(v=>SO.owned[v.id]),show=o[0]||it.vars[0],done=o.length===it.vars.length;
       return `<button class="skc" data-act="p-skitem" data-k="${it.key}" aria-label="${it.n}, ${it.t}${it.vars.length>1?', '+it.vars.length+' colors':''}${done?', owned':''}">${dieHTML({t:'num',v:6},{k:show.k,v:show.v})}<b>${it.n}</b><span class="tier t-${it.t}">${it.t}</span>${it.vars.length>1?`<span class="sw">${it.vars.map(v=>`<i style="background:${v.sw}" class="${SO.owned[v.id]?'own':''}"></i>`).join('')}</span>`:''}<span class="${done?'owned':o.length?'part':'pr'}">${done?'Owned':o.length?`${o.length} of ${it.vars.length} owned`:it.vars[0].price.toLocaleString()}</span></button>`}).join('')}</div></section>`}).join('')}<p class="hint">Tap a skin to see it in 3D and pick a color. Put skins on dice in the Loadout tab. Skins are cosmetic.</p></div>`;
-  return seg+`<div class="clist">${FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,sp=spare(k);
+  return seg+craftView()}
+function craftView(){
+  return `<p class="hint chint">Break spare faces into dust, then spend dust to craft the faces you want.</p><div class="clist">${FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,sp=spare(k);
     return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)} <span class="tier t-${RNAME[r]}">${RNAME[r]}</span></b><span class="cown">Own ${own} · spare ${sp}</span></div><div class="cbtns"><button class="mbtn" data-act="p-craft" data-k="${k}" ${SO.dust>=CRAFT[r]?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="p-break" data-k="${k}" ${sp>0?'':'disabled'}>+${DUSTV[r]} dust</button></div></div>`}).join('')}</div>`;
 }
 const BOSSES=[
@@ -2089,9 +2091,9 @@ function renderApp(){
   $('#h-pts').textContent=SO.points.toLocaleString();$('#h-dust').textContent=SO.dust.toLocaleString();
   if(APP==='match')return;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));
-  ['roll','load','shop','battle'].forEach(t=>$('#v-'+t).hidden=t!==TAB);
+  ['roll','load','shop','craft','battle'].forEach(t=>$('#v-'+t).hidden=t!==TAB);
   const v=$('#v-'+TAB);const y=v.querySelector('.dlist,.clist,.blist,.skgrid');const sy=y?y.scrollTop:0;
-  v.innerHTML=TAB==='roll'?rollView():TAB==='load'?loadView():TAB==='shop'?shopView():battleView();
+  v.innerHTML=TAB==='roll'?rollView():TAB==='load'?loadView():TAB==='shop'?shopView():TAB==='craft'?craftView():battleView();
   const y2=v.querySelector('.dlist,.clist,.blist,.skgrid');if(y2)y2.scrollTop=sy;
 }
 function showTab(t){if(anim)stopAnim();if(APP==='match')return;TAB=t;SL.slot=null;if(t==='load')SL.preset=SO.ptsPreset;try{localStorage.setItem('rb-tab',t)}catch(e){}if(PR.phase==='rolling')PR.phase='ready';renderApp()}
