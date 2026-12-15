@@ -330,6 +330,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .stage{position:relative}.stage .dc{position:absolute;left:50%;top:50%;width:calc(var(--s) * 1.9);height:calc(var(--s) * 1.9);transform:translate(-50%,-50%)}
 .netstage .dcn{position:absolute;left:50%;top:50%;width:calc(var(--s) * 2.6);height:calc(var(--s) * 2.6);transform:translate(-50%,-50%);opacity:0;transition:opacity .2s}
 .netstage.gl .dcn{opacity:1}.netstage.gl #netcube{visibility:hidden}
+.swaph{margin:-4px 0 6px;text-align:center;font-size:13px;color:var(--mute)}.fghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55));scale:1.08}.fghost .die{width:100%;height:100%}
+.c3f.fsrc{opacity:.35}.c3f.fover{outline:3px dashed var(--gold);outline-offset:3px;border-radius:12px}
 .netstage{position:relative;--u:calc(var(--s) + 10px);width:100%;height:calc(var(--u) * 3 + 24px);display:grid;place-items:center;perspective:900px;touch-action:none;margin:8px 0}
 .netstage[data-cube]{cursor:grab}
 .open .c3f[data-side="3"]{transform:translate3d(calc(var(--u) * -1.5),0,0) rotateX(0deg) rotateY(0deg)}
@@ -1602,7 +1604,7 @@ function editHTML(){
   const d=ES.d,die=E[d],f=die[ES.f];
   return `<div class="lhead">${ES.single?`<label class="dnamef"><span>Name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Die ${ES.single}" autocomplete="off"></label>`:`<button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button>`}</div>
   <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
-  <p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
+  ${ES.folded?'':'<p class="swaph">Drag a face onto another to swap them.</p>'}<p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
   <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${palList().map((x,i)=>{if(!ES.solo)return `<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`;const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok?'':'disabled'} aria-label="Set to ${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}<span class="cnt">${k?Math.max(0,av)+' left':'free'}</span></button>`}).join('')}</div>${ES.solo?`<p class="estat" style="text-align:center">${fname(f)}: ${ptxt(f)}</p>`:''}
   <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${ES.single?[{id:'classic',n:'Classic',t:'Common'}].concat(SKALL.filter(x=>SO.owned[x.id])).map(x=>{const on=(ES.skins[0]||'classic')===x.id;return `<button class="skb ${on?'on':''}" data-eskin="${x.id}" aria-pressed="${on}">${dieHTML({t:'num',v:6},x.id==='classic'?null:{k:x.k,v:x.v})}${x.n}<span class="tier t-${x.t}">${x.id==='classic'?'Free':x.col||x.t}</span></button>`}).join(''):SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div>${ES.single?'<p class="estat" style="text-align:center;margin:0">Buy more skins in the Shop.</p>':''}${ES.single?'':'<p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>'}
   <div class="mbtns"><button class="mbtn" data-eact="fold">${ES.folded?'Unfold to edit':'Fold into a cube'}</button>${ES.solo?'':`<button class="mbtn" data-eact="rand">Randomize this die</button><button class="mbtn" data-eact="del" ${E.length<=3?'disabled':''}>Remove this die</button>`}</div>
@@ -1748,6 +1750,29 @@ card.addEventListener('pointermove',e=>{
 });
 const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.c)d.c.classList.remove('drag');if(!d.moved&&d.k!=='net')openDie(+d.k)};
 card.addEventListener('pointerup',endDrag);card.addEventListener('pointercancel',()=>{if(drag){if(drag.c)drag.c.classList.remove('drag');drag=null}});
+/* drag one face of the unfolded net onto another to swap them */
+let FD=null;
+card.addEventListener('pointerdown',e=>{
+  if(!E||ES.view!=='edit'||ES.folded||e.button>0)return;const f=e.target.closest('.c3f[data-ef]');if(!f||!f.closest('#netstage'))return;
+  FD={from:+f.dataset.ef,el:f,x:e.clientX,y:e.clientY,ghost:null,over:null,id:e.pointerId};
+});
+card.addEventListener('pointermove',e=>{
+  if(!FD||e.pointerId!==FD.id)return;
+  if(!FD.ghost){if(Math.hypot(e.clientX-FD.x,e.clientY-FD.y)<8)return;
+    const r=FD.el.getBoundingClientRect(),g=document.createElement('div');g.className='fghost';g.innerHTML=FD.el.innerHTML;
+    g.style.width=r.width+'px';g.style.height=r.height+'px';FD.ox=FD.x-r.left;FD.oy=FD.y-r.top;document.body.appendChild(g);FD.ghost=g;FD.el.classList.add('fsrc');
+    try{FD.el.setPointerCapture(e.pointerId)}catch(err){}}
+  FD.ghost.style.transform=`translate(${e.clientX-FD.ox}px,${e.clientY-FD.oy}px)`;
+  const t=document.elementFromPoint(e.clientX,e.clientY),o=t&&t.closest('#netstage .c3f[data-ef]'),j=o?+o.dataset.ef:null;
+  if(j!==FD.over){card.querySelectorAll('.c3f.fover').forEach(x=>x.classList.remove('fover'));if(o&&j!==FD.from)o.classList.add('fover');FD.over=j}
+});
+const faceDrop=e=>{
+  if(!FD)return;const d=FD;FD=null;if(!d.ghost)return;
+  d.ghost.remove();d.el.classList.remove('fsrc');card.querySelectorAll('.c3f.fover').forEach(x=>x.classList.remove('fover'));
+  ES.block=Date.now()+250;
+  if(e.type==='pointerup'&&d.over!=null&&d.over!==d.from){const die=E[ES.d],a=die[d.from];die[d.from]=die[d.over];die[d.over]=a;ES.f=d.over;ES.msg='';renderEditor()}
+};
+card.addEventListener('pointerup',faceDrop);card.addEventListener('pointercancel',faceDrop);
 card.addEventListener('keydown',e=>{const st=e.target.closest&&e.target.closest('.stage[data-cube]');if(st&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDie(+st.dataset.cube)}});
 card.addEventListener('change',e=>{if(E&&e.target.id==='e-cpu')ES.cpu=e.target.value});
 card.addEventListener('click',e=>{
