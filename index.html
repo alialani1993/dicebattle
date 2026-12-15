@@ -98,10 +98,13 @@ body[data-app=match] .tabbar{display:none}
 .pacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:none}.pacts .mbtn{min-height:38px;font-size:14px}
 .dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:120px;align-content:start;padding:2px}
 .dcardm{display:grid;justify-items:center;gap:4px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:8px 6px;color:var(--ink);cursor:pointer;font:600 13px Rubik,system-ui,sans-serif}
-.dcardm.inp{border-color:var(--you);background:rgba(53,208,192,.16)}.dcardm.edm{border-color:rgba(246,236,219,.16)}.dcardm.edm.inp{border-color:var(--you)}
-.dcardm .dtag{display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px}.dcardm .dtag i{display:grid;width:16px;height:16px}.dcardm .dtag svg{width:16px;height:16px}.dchk{color:var(--you)}.dpen{color:var(--ink)}
-.lmode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:4px;flex:none}
-.lmode button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer}.lmode button[aria-checked="true"]{background:var(--felt);color:var(--ink)}
+.dcardm.inp{border-color:var(--you);background:rgba(53,208,192,.16)}
+.dcardm{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s}
+.dcardm .hring{position:absolute;inset:-2px;border-radius:12px;border:3px solid var(--gold);opacity:0;pointer-events:none;clip-path:inset(0 100% 0 0)}
+.dcardm.holding{transform:scale(.95);transition:transform .5s}.dcardm.holding .hring{opacity:1;clip-path:inset(0 0 0 0);transition:clip-path .5s linear}
+.dcardm .dtag i{flex:none}.dcardm .dn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
+.dnamef{display:flex;align-items:center;gap:8px;flex:1}.dnamef span{font-weight:600;color:var(--mute)}.dnamef input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:700 18px Rubik,system-ui,sans-serif}
+.dcardm .dtag{display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px}.dcardm .dtag i{display:grid;width:16px;height:16px}.dcardm .dtag svg{width:16px;height:16px}.dchk{color:var(--you)}
 .lstat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:none;padding:0 2px}.lstat b{font-size:16px}.lstat span{font-size:13px;color:var(--mute);text-align:right}.lstat .warn{color:var(--gold)}
 .pchip.more{margin-left:auto;min-width:44px;padding:0 10px}.dcardm .dtag{color:var(--mute);font-size:12px}
 .dcardm.newd{border:2px dashed var(--line);background:none;color:var(--mute);align-content:center;min-height:90px}.dcardm.newd span{font-size:28px;line-height:1;color:var(--ink)}
@@ -350,7 +353,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
 .preset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 10px}
 .preset span{color:var(--mute);flex:1 1 auto;white-space:nowrap}
-.lfoot{position:sticky;bottom:0;background:#2a0c14;padding:12px 0 18px;margin-top:12px;border-top:2px solid var(--line)}
+.lfoot{position:sticky;bottom:0;z-index:5;background:#2a0c14;padding:12px 0 18px;margin-top:12px;border-top:2px solid var(--line)}
 .lfoot .mbtns{margin-top:0}
 .emsg{color:var(--you)!important;font-weight:600}
 .form h4{grid-column:1/-1;margin:8px 0 0;color:var(--ink);font-size:16px}
@@ -1597,7 +1600,7 @@ function gridHTML(){
 }
 function editHTML(){
   const d=ES.d,die=E[d],f=die[ES.f];
-  return `<div class="lhead">${ES.single?`<h2>Edit die #${ES.single}</h2>`:`<button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button>`}</div>
+  return `<div class="lhead">${ES.single?`<label class="dnamef"><span>Name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Die ${ES.single}" autocomplete="off"></label>`:`<button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button>`}</div>
   <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
   <p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
   <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${palList().map((x,i)=>{if(!ES.solo)return `<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`;const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok?'':'disabled'} aria-label="Set to ${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}<span class="cnt">${k?Math.max(0,av)+' left':'free'}</span></button>`}).join('')}</div>${ES.solo?`<p class="estat" style="text-align:center">${fname(f)}: ${ptxt(f)}</p>`:''}
@@ -1968,6 +1971,7 @@ const inPreset=id=>SO.presets.some(p=>p.dice.includes(id));
 const today=()=>new Date().toISOString().slice(0,10);
 function dailyLeft(){if(SO.day!==today()){SO.day=today();SO.dayRolls=0}return Math.max(0,DAILY-SO.dayRolls)}
 const skinOfDie=(die,i)=>skParse(die&&die.skin,i||0);
+const dname=d=>d&&d.name?d.name:'Die '+(d?d.id:'');
 const presetDice=p=>p.dice.map(id=>dieById(id)).filter(Boolean);
 
 /* ---------- points rolling: only numbers and multipliers score; the game arranges the best order ---------- */
@@ -2039,15 +2043,14 @@ function rollView(){
 function dieCard(die,extra=''){return `<span class="dmini">${die.faces.map(f=>dieHTML(f,skinOfDie(die,die.id))).join('')}</span>${extra}`}
 function presetPanel(ctx){
   const p=preById(SL.preset||(ctx==='prep'?SO.batPreset:SO.ptsPreset));SL.preset=p.id;
-  const pick=(SL.mode||'pick')==='pick',n=presetDice(p).length;
+  const n=presetDice(p).length;
   const chips=SO.presets.map(x=>`<button class="pchip ${x.id===p.id?'on':''}" data-act="p-pick" data-k="${x.id}" aria-pressed="${x.id===p.id}">${esc(x.name)}${x.id===SO.ptsPreset?' <i>· rolling</i>':''}</button>`).join('');
-  const chk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',pen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+  const chk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
   const list=SO.dice.map(d=>{const on=p.dice.includes(d.id);
-    return `<button class="dcardm ${on?'inp':''} ${pick?'':'edm'}" data-act="p-die" data-k="${d.id}" ${pick?`aria-pressed="${on}"`:''} aria-label="${pick?`Die ${d.id}${on?', picked':''}`:`Edit die ${d.id}`}">${dieCard(d,`<span class="dtag"><span>#${d.id}</span>${on?`<i class="dchk">${chk}</i>`:''}${pick?'':`<i class="dpen">${pen}</i>`}</span>`)}</button>`}).join('');
+    return `<button class="dcardm ${on?'inp':''}" data-act="p-die" data-k="${d.id}" aria-pressed="${on}" aria-label="${esc(dname(d))}${on?', picked':''}" aria-describedby="hold-hint">${dieCard(d,`<span class="dtag"><span class="dn">${esc(dname(d))}</span>${on?`<i class="dchk">${chk}</i>`:''}</span>`)}<i class="hring" aria-hidden="true"></i></button>`}).join('');
   return `<div class="pbar" role="group" aria-label="Presets">${chips}<button class="pchip add" data-act="p-new" aria-label="New preset">+ New</button><button class="pchip more" data-act="p-more" aria-expanded="${!!SL.more}" aria-label="Preset actions">···</button></div>
   ${SL.more?`<div class="pacts"><button class="mbtn" data-act="p-ren">Rename</button><button class="mbtn" data-act="p-del" ${SO.presets.length>1?'':'disabled'}>Delete</button>${ctx==='load'?`<button class="mbtn" data-act="p-points" ${p.id===SO.ptsPreset?'disabled':''}>${p.id===SO.ptsPreset?'Used for points':'Use for points'}</button>`:''}</div>`:''}
-  <div class="lmode" role="radiogroup" aria-label="What tapping a die does"><button role="radio" aria-checked="${pick}" data-act="p-mode" data-k="pick">Pick dice</button><button role="radio" aria-checked="${!pick}" data-act="p-mode" data-k="edit">Edit dice</button></div>
-  <div class="lstat"><b>${pick?`${n} of 5 picked for ${esc(p.name)}`:'Tap a die to edit it'}</b><span class="${SL.msg?'warn':''}">${SL.msg||(pick?'Tap to pick or drop':'Faces and skin')}</span></div>
+  <div class="lstat"><b>${n} of 5 picked for ${esc(p.name)}</b><span id="hold-hint" class="${SL.msg?'warn':''}">${SL.msg||'Tap to pick · Hold to edit'}</span></div>
   <div class="dlist">${list}<button class="dcardm newd" data-act="p-newdie"><span>+</span>New die</button></div>`;
 }
 function loadView(){return presetPanel('load')}
@@ -2103,7 +2106,7 @@ function renderApp(){
   v.innerHTML=TAB==='roll'?rollView():TAB==='load'?loadView():TAB==='shop'?shopView():TAB==='craft'?craftView():battleView();
   const y2=v.querySelector('.dlist,.clist,.blist,.skgrid');if(y2)y2.scrollTop=sy;
 }
-function showTab(t){if(anim)stopAnim();if(APP==='match')return;TAB=t;SL.slot=null;SL.mode='pick';SL.more=false;SL.msg=null;if(t==='load')SL.preset=SO.ptsPreset;try{localStorage.setItem('rb-tab',t)}catch(e){}if(PR.phase==='rolling')PR.phase='ready';renderApp()}
+function showTab(t){if(anim)stopAnim();if(APP==='match')return;TAB=t;SL.slot=null;SL.more=false;SL.msg=null;if(t==='load')SL.preset=SO.ptsPreset;try{localStorage.setItem('rb-tab',t)}catch(e){}if(PR.phase==='rolling')PR.phase='ready';renderApp()}
 function setView(m,kind){
   APP=m;document.body.dataset.app=m;document.body.dataset.kind=kind||'';document.body.classList.remove('info');
   $('#views-app').hidden=m==='match';$('#pvp').hidden=m!=='match';
@@ -2117,13 +2120,22 @@ function leaveMatch(){
 
 /* ---------- presets and dice ---------- */
 function assign(i,id){const p=preById(SL.preset),at=p.dice.indexOf(id);if(at>=0)p.dice[at]=p.dice[i];p.dice[i]=id;SL.slot=null;saveSO()}
+const HOLD={t:0,el:null,x:0,y:0,fired:0};
+function holdEnd(){clearTimeout(HOLD.t);if(HOLD.el)HOLD.el.classList.remove('holding');HOLD.el=null}
+function holdEdit(el){holdEnd();HOLD.fired=Date.now();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}openDieEditor(+el.dataset.k,PREP?'prep':'load')}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.dcardm[data-act="p-die"]');if(!el||e.button>0)return;holdEnd();
+  HOLD.el=el;HOLD.x=e.clientX;HOLD.y=e.clientY;el.classList.add('holding');HOLD.t=setTimeout(()=>holdEdit(el),500)});
+document.addEventListener('pointermove',e=>{if(HOLD.el&&Math.hypot(e.clientX-HOLD.x,e.clientY-HOLD.y)>10)holdEnd()});
+['pointerup','pointercancel','pointerleave'].forEach(n=>document.addEventListener(n,e=>{if(n!=='pointerleave'||e.target===HOLD.el)holdEnd()}));
+document.addEventListener('scroll',holdEnd,true);
+document.addEventListener('contextmenu',e=>{const el=e.target.closest&&e.target.closest('.dcardm[data-act="p-die"]');if(!el)return;e.preventDefault();if(Date.now()-HOLD.fired>700)holdEdit(el)});
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.dcardm[data-act="p-die"]');if(el&&(e.key==='e'||e.key==='E')){e.preventDefault();openDieEditor(+el.dataset.k,PREP?'prep':'load')}});
 function presetClick(a,t){
   const p=preById(SL.preset);
   if(a==='p-pick'){SL.preset=+t.dataset.k;SL.slot=null;SL.msg=null}
-  else if(a==='p-mode'){SL.mode=t.dataset.k;SL.msg=null}
   else if(a==='p-more'){SL.more=!SL.more}
   else if(a==='p-die'){const id=+t.dataset.k;SL.msg=null;
-    if(SL.mode==='edit'){openDieEditor(id,PREP?'prep':'load');return}
+    if(Date.now()-HOLD.fired<700)return;
     const at=p.dice.indexOf(id);
     if(at>=0)p.dice[at]=null;
     else{let k=p.dice.findIndex(x=>!dieById(x));if(k<0&&p.dice.length<5)k=p.dice.length;if(k<0)SL.msg='All 5 picked. Tap a picked die to drop it.';else p.dice[k]=id}
@@ -2170,7 +2182,7 @@ function renameSave(id){const p=preById(id),v=($('#ren').value||'').trim().slice
 
 /* ---------- before a battle: pick the five dice to bring, with a chance to edit ---------- */
 function openPrep(kind,arg){
-  PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;SL.mode='pick';SL.more=false;SL.msg=null;renderPrep();
+  PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;SL.more=false;SL.msg=null;renderPrep();
 }
 function renderPrep(){
   const k=PREP.kind,b=k==='boss'?BOSSES.find(x=>x.id===PREP.arg):null;
@@ -2192,11 +2204,12 @@ function startFromPrep(){
 function openDieEditor(id,ret){
   const d=dieById(id);if(!d)return;
   E=[clone(six(d.faces))];
-  ES={solo:true,single:id,ret,skins:[d.skin||'classic'],view:'edit',d:0,f:4,folded:false,cpu:'mirror',msg:'',rot:[{x:-24,y:30}],nrot:{x:-24,y:30}};
+  ES={solo:true,single:id,ret,name:d.name||'',skins:[d.skin||'classic'],view:'edit',d:0,f:4,folded:false,cpu:'mirror',msg:'',rot:[{x:-24,y:30}],nrot:{x:-24,y:30}};
   ES.block=Date.now()+300;renderEditor(true,true);
 }
 const edAvail=k=>(SO.inv[k]||0)-usedIn(SO.dice,k,ES.single)-E[0].filter(f=>f.t!=='blank'&&fkey(f)===k).length;
-function saveDie(){const d=dieById(ES.single);if(d){d.faces=clone(E[0]);d.skin=ES.skins[0]||'classic';saveSO()}edDone()}
+function saveDie(){const d=dieById(ES.single);if(d){d.faces=clone(E[0]);d.skin=ES.skins[0]||'classic';const nm=(ES.name||'').trim().slice(0,16);if(nm)d.name=nm;else delete d.name;saveSO()}edDone()}
+document.addEventListener('input',e=>{if(e.target.id==='dname'&&ES)ES.name=e.target.value});
 function deleteDie(){const id=ES.single;if(inPreset(id))return;SO.dice=SO.dice.filter(d=>d.id!==id);saveSO();edDone()}
 function edDone(){const r=ES.ret;stopSpin();E=null;card.classList.remove('sheet');closeModal();ES=null;if(r==='prep'&&PREP)renderPrep();else renderApp()}
 
@@ -2266,7 +2279,7 @@ function appClick(t){
   const a=t.dataset.act;if(!a||!(a.startsWith('p-')||a.startsWith('m-')||a==='info'))return false;
   if(a==='info'){document.body.classList.toggle('info');return true}
   if(a==='m-leave'){leaveMatch();return true}
-  if(['p-pick','p-mode','p-more','p-die','p-new','p-del','p-points','p-newdie','p-ren'].includes(a)){presetClick(a,t);return true}
+  if(['p-pick','p-more','p-die','p-new','p-del','p-points','p-newdie','p-ren'].includes(a)){presetClick(a,t);return true}
   if(a==='p-rensave')renameSave(+t.dataset.k);
   else if(a==='p-rencancel'){closeModal();if(SL.renBack==='prep')renderPrep();else renderApp()}
   else if(a==='p-roll')ptsRoll();
