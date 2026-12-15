@@ -107,6 +107,18 @@ body[data-app=match] .tabbar{display:none}
 .p-bronze{border-left-color:#c98a52}.p-silver{border-left-color:#cfd6e0}.p-gold{border-left-color:#e6b450}
 .skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;overflow-y:auto;flex:1;min-height:0;align-content:start}
 .skc{display:grid;justify-items:center;gap:3px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 6px;text-align:center;font-size:14px}
+.skgrid.sets{display:block}.skset{margin:0 0 14px}.skhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px 0}.skhead h3{margin:0;font-size:17px}.skhead span{font-size:13px;opacity:.75}
+.skblurb{margin:2px 2px 8px;font-size:13px;opacity:.75}.skitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cursor:pointer;min-height:44px}button.skc:hover{border-color:rgba(255,255,255,.3)}button.skc:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.skc .sw{display:flex;gap:4px}.skc .sw i,.isw i{display:block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}.skc .sw i.own{box-shadow:0 0 0 2px var(--you)}
+.skc .pr{font-weight:700;font-size:14px}.skc .part{font-size:13px;color:var(--you)}
+.die.xpend{background:linear-gradient(110deg,#2a2333 30%,#3a3146 50%,#2a2333 70%);background-size:300% 100%;animation:xshim 1.2s linear infinite}@keyframes xshim{to{background-position:-150% 0}}
+.die.xfail{background:#3a3040}
+.item{display:grid;justify-items:center;text-align:center;gap:6px}.item h2{margin:0}.iset{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.isub{margin:-4px 0 0;opacity:.8}
+.istage{width:min(240px,62vw);aspect-ratio:1;display:grid;place-items:center}#itemcv{width:100%;height:100%;touch-action:none;cursor:grab}.ifall .die{width:120px}.ifall .die b{font-size:52px}
+.icol{margin:6px 0 0}.iswatches{display:flex;gap:10px}.isw{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid transparent;background:rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer;padding:0}
+.isw i{width:26px;height:26px}.isw.on{border-color:var(--you)}.isw .ck{position:absolute;right:-2px;bottom:-2px;background:var(--you);color:#111;border-radius:50%;width:18px;height:18px;font-size:12px;line-height:18px;font-weight:800}
+.ibuy{display:grid;gap:4px;justify-items:center;margin-top:6px}.ibuy .hint{margin:0}
 .skc .die{width:46px}.skc .die b{font-size:20px}.skc .mbtn{min-height:36px;padding:0 10px;font-size:14px}.owned{color:var(--you);font-weight:600;font-size:14px}
 .pfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .pface{display:grid;justify-items:center;gap:3px;align-content:start;background:rgba(0,0,0,.25);border:2px solid var(--line);border-radius:14px;padding:10px 6px;color:var(--ink);cursor:pointer;animation:deal .45s both var(--d);font:inherit;text-align:center}
@@ -719,13 +731,685 @@ function skGen(k,v,un){
   }catch(e){skOK=false;skDone[key]=null}
 }
 const normSkin=k=>LEG[k]||k;
-function skCls(k,v,un){k=normSkin(k);const key=k+'-'+v+(un?'-u':'');if(!(key in skDone))skGen(k,v,un);const r=skDone[key],an=SKD[k].a&&!un?' anim':'';
+function skCls(k,v,un){k=normSkin(k);if(SKD[k]&&SKD[k].x){const key=k+'-0';if(!(key in skDone)){xQueue(k);return 'sk xpend ink-l'+(un?' l3':'')}const r=skDone[key];return (r?`sk sk-${key} ink-${r.ink}`:'sk xfail ink-l')+(un?` l3 g-${k}`:'')}
+  const key=k+'-'+v+(un?'-u':'');if(!(key in skDone))skGen(k,v,un);const r=skDone[key],an=SKD[k].a&&!un?' anim':'';
   // the 3D (unlit) version keeps the ink picked for the lit skin, so a die reads the same in both views
   const ink=un?((skDone[k+'-'+v]||(skGen(k,v),skDone[k+'-'+v])||{}).ink||SKFALL[k]):r&&r.ink;
   return (r?`sk sk-${key} ink-${ink}`:`sk skf-${k} ink-${SKFALL[k]}`)+an+(un?` l3 g-${k}`:'')}
 function rndSkins(n){return Array.from({length:n},()=>{const r=Math.random();return r<.2?'classic':r<.5?'swirl':r<.72?'metal':r<.84?'galaxy':r<.94?'gem':'ember'})}
-function skParse(s,d){if(!s||s==='classic')return null;const [b,v]=String(s).split('-');const k=normSkin(b);return k&&k!=='classic'&&SKD[k]?{k,v:v!=null&&v!==''?(+v||0)%3:(d||0)%3}:null}
+function skParse(s,d){if(!s||s==='classic')return null;const [b,v]=String(s).split('-');const k=normSkin(b);if(SKD[k]&&SKD[k].x)return {k,v:0};return k&&k!=='classic'&&SKD[k]?{k,v:v!=null&&v!==''?(+v||0)%3:(d||0)%3}:null}
 function skinOf(s,d){if(s==='c'&&S.oppStd)return null;return skParse(G&&G.skin&&G.skin[s]&&G.skin[s][d],d)}
+
+// an ability icon as one SVG path string (rects and circles converted), for canvas drawing
+function iconPath(t){return ICON[t].replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"\/>/g,(m,a,b,r)=>`<path d="M${+a-+r} ${b}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0"/>`).replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+"\/>/g,(m,a,b,w,h)=>`<path d="M${a} ${b}h${w}v${h}h${-w}z"/>`).match(/d="([^"]+)"/g).map(z=>z.slice(3,-1)).join(' ')}
+
+/* ---------- skin sets (Classes, Gemstones, Cosmos): the 3D skin shaders from the design sheet ---------- */
+const XS=(()=>{
+const CLASSES=[
+ {id:'warrior',cls:'Warrior',name:'Forged steel',tier:'Rare',symd:-.005,
+  d:'Hammered gunmetal with sword gouges across the faces and chunks hacked out of the edges, showing bright raw steel. A riveted brass rim frames each face, and the faces are brass inlay outlined in black.',
+  chip:`return chipN(q,7.,.54,.11,3.);`,
+  hgt:`float bd=bdf(uv);float ham=vor(p*9.).x;float h=ham*ham*.008;
+  float g1=smoothstep(.9,.99,vn(vec3(dot(uv,vec2(.8,.6))*5.+k,dot(uv,vec2(-.6,.8))*55.,k*2.)));
+  float g2=smoothstep(.92,.995,vn(vec3(dot(uv,vec2(.2,-.98))*4.+k*3.,dot(uv,vec2(.98,.2))*60.,k)));
+  h-=(g1+g2)*.0035;
+  h+=smoothstep(.1,.085,bd)*.004-smoothstep(.012,0.,abs(bd-.125))*.004;
+  vec2 c=abs(uv-.5);float rv=min(length(c-vec2(.455)),min(length(vec2(c.x,c.y-.455)),length(vec2(c.x-.455,c.y))));
+  h+=sqrt(max(0.,1.-rv*rv/.0007))*.006;return h;`,
+  glsl:`M m=mk();
+  float ham=vor(p*9.).x;float br=vn(vec3(uv.x*2.5+k*7.,uv.y*120.,k*3.));
+  vec3 steel=vec3(.42,.45,.5)*(.86+.18*br)*(.86+.3*smoothstep(0.,.6,ham));
+  float g1=smoothstep(.9,.99,vn(vec3(dot(uv,vec2(.8,.6))*5.+k,dot(uv,vec2(-.6,.8))*55.,k*2.)));
+  float g2=smoothstep(.92,.995,vn(vec3(dot(uv,vec2(.2,-.98))*4.+k*3.,dot(uv,vec2(.98,.2))*60.,k)));
+  steel+=(g1+g2)*.22;
+  float trim=smoothstep(.1,.085,bd);float groove=smoothstep(.012,0.,abs(bd-.125));
+  vec2 c=abs(uv-.5);float rv=min(length(c-vec2(.455)),min(length(vec2(c.x,c.y-.455)),length(vec2(c.x-.455,c.y))));
+  float riv=smoothstep(.026,.018,rv);
+  vec3 brass=vec3(.86,.6,.28)*(.92+.12*br);
+  vec3 col=mix(steel,brass,trim);col=mix(col,vec3(.04),groove*(1.-trim));
+  col=mix(col,vec3(.95,.72,.38)*(1.25-rv*18.),riv);
+  float ch=smoothstep(.004,.03,chip(p));col=mix(col,vec3(.78,.8,.84)*(.8+.3*vn(p*80.)),ch);
+  m.alb=col;m.metal=1.;m.spec=.9;m.pw=mix(60.,40.,trim);
+  m.ink=vec3(.96,.7,.32);m.inkMetal=1.;m.outl=vec3(.03);m.outA=1.;return m;`},
+ {id:'paladin',cls:'Paladin',name:'Oathsworn marble',tier:'Epic',symd:.004,
+  d:'Polished veined marble with a raised gold inlay border and an engraved navy pinstripe. A few small dings on the corners show it has seen use. The faces are raised gold leaf outlined in navy.',
+  chip:`return chipN(q,11.,.74,.045,9.);`,
+  hgt:`float bd=bdf(uv);float w=fbm(p*2.5+3.);float v=abs(sin((p.x*2.+p.y*3.+p.z*1.5)*2.+w*7.));
+  float h=-smoothstep(.06,0.,v)*.0007;
+  float tr=smoothstep(.1,.08,bd);h+=tr*.005;h-=smoothstep(.011,0.,abs(bd-.135))*.003;return h;`,
+  glsl:`M m=mk();
+  float w=fbm(p*2.5+3.);float v=abs(sin((p.x*2.+p.y*3.+p.z*1.5)*2.+w*7.));
+  float vein=smoothstep(.1,0.,v)*.55+smoothstep(.35,0.,v)*.15;
+  vec3 mar=mix(vec3(.94,.92,.88),vec3(.52,.53,.6),vein)*(.95+.06*fbm(p*14.));
+  float ch=smoothstep(.003,.02,chip(p));mar=mix(mar,vec3(.85,.83,.8)*(.85+.25*vn(p*90.)),ch);
+  float trim=smoothstep(.1,.085,bd);
+  float pin=smoothstep(.011,0.,abs(bd-.135));
+  mar=mix(mar,vec3(.12,.17,.4),pin);
+  m.alb=mix(mar,vec3(1.,.76,.34),trim);m.metal=trim;m.spec=mix(mix(.6,.15,ch),1.,trim);m.pw=mix(70.,45.,trim);
+  m.ink=vec3(1.,.77,.33);m.inkMetal=1.;m.outl=vec3(.1,.14,.36);m.outA=1.;return m;`},
+ {id:'rogue',cls:'Rogue',name:'Nightblade',tier:'Rare',anim:1,symd:.003,
+  d:'Pebbled black leather with raised stitching and silver corner brackets. Knife slits are cut into the edges, showing tan suede underneath. A thin line of crimson light runs around each face. The faces are silver outlined in crimson.',
+  chip:`float em=smoothstep(.45,.64,edgeM(q));float s=vn(vec3(q.x*3.+q.z*2.,q.y*38.+q.x*6.,q.z*3.)+4.);return smoothstep(.82,.9,s)*em*.04;`,
+  hgt:`float bd=bdf(uv);float pb=vor(p*30.).x;float h=(.5-pb)*.004;
+  vec2 c=abs(uv-.5);
+  float br=smoothstep(.013,.005,abs(bd-.065))*step(.3,max(c.x,c.y))*step(.29,min(c.x,c.y));
+  br=max(br,smoothstep(.03,.02,abs(c.x-.465)+abs(c.y-.465)));h+=br*.005;
+  h-=smoothstep(.006,0.,abs(bd-.12))*.003;return h;`,
+  glsl:`M m=mk();
+  float pb=vor(p*30.).x;
+  vec3 base=vec3(.065,.058,.075)*(.8+.4*fbm(p*7.))*(.8+.4*smoothstep(.5,0.,pb));
+  float ch=smoothstep(.004,.025,chip(p));base=mix(base,vec3(.4,.26,.17)*(.8+.3*vn(p*120.)),ch);
+  vec2 c=abs(uv-.5);
+  float br=smoothstep(.013,.005,abs(bd-.065))*step(.3,max(c.x,c.y))*step(.29,min(c.x,c.y));
+  float tip=smoothstep(.03,.02,abs(c.x-.465)+abs(c.y-.465));br=max(br,tip);
+  float ang=atan(uv.y-.5,uv.x-.5);float sh=.45+.55*pow(.5+.5*sin(ang*2.-uT*2.2+k),3.);
+  float edge=smoothstep(.006,0.,abs(bd-.12));float haze=smoothstep(.035,0.,abs(bd-.12));
+  m.alb=mix(base,vec3(.82,.84,.9),br);m.metal=br;m.spec=mix(.3,1.,br);m.pw=mix(14.,60.,br);
+  m.emi=vec3(1.,.05,.12)*(edge*1.3+haze*.18)*sh*(1.-ch);
+  m.ink=vec3(.9,.91,.95);m.inkMetal=.45;m.outl=vec3(.28,0.,.04);m.outA=.85;return m;`},
+ {id:'ranger',cls:'Ranger',name:'Barkbound oak',tier:'Epic',anim:1,symd:-.006,
+  d:'Each face is a plank of oak with deep grain, framed by a border of rough furrowed bark with moss in the cracks. The edges are splintered, and fireflies drift over the wood. The faces are carved in and filled with pale gold.',
+  chip:`return chipN(q,9.,.52,.06,5.)+chipN(q*vec3(1.,4.,1.),6.,.6,.03,2.);`,
+  hgt:`float bd=bdf(uv);
+  float r=length(p.xz-vec2(1.6,-2.2))*8.+fbm(vec3(p.x*2.,p.y*.5,p.z*2.))*1.4;float ring=fract(r);
+  float late=smoothstep(.55,.8,ring)*smoothstep(1.,.88,ring);
+  float pore=vn(vec3(p.x*70.,p.y*5.,p.z*70.));
+  float h=-(1.-late)*.003-pore*.0015;
+  float band=smoothstep(.135,.115,bd);
+  vec3 bv=vor(vec3(p.x*10.,p.y*3.5,p.z*10.)+vec3(0.,0.,k));float fis=smoothstep(0.,.2,bv.y-bv.x);
+  float bark=.006+fis*.012+fbm(p*25.)*.003;
+  h=mix(h,bark,band);h-=smoothstep(.012,0.,abs(bd-.142))*.004;return h;`,
+  glsl:`M m=mk();
+  float r=length(p.xz-vec2(1.6,-2.2))*8.+fbm(vec3(p.x*2.,p.y*.5,p.z*2.))*1.4;float ring=fract(r);
+  float late=smoothstep(.55,.8,ring)*smoothstep(1.,.88,ring);
+  float pore=vn(vec3(p.x*70.,p.y*5.,p.z*70.));
+  vec3 wood=mix(vec3(.5,.31,.15),vec3(.26,.14,.06),late)*(.9+.2*pore)*(.9+.15*fbm(p*3.));
+  float band=smoothstep(.135,.115,bd);
+  vec3 bv=vor(vec3(p.x*10.,p.y*3.5,p.z*10.)+vec3(0.,0.,k));float fis=smoothstep(0.,.2,bv.y-bv.x);
+  vec3 bark=mix(vec3(.05,.04,.03),vec3(.33,.27,.2)*(.75+.4*fbm(p*25.)),fis);
+  bark=mix(bark,vec3(.2,.32,.07),(1.-fis)*smoothstep(.45,.65,fbm(p*6.+4.)));
+  float groove=smoothstep(.012,0.,abs(bd-.142));
+  vec3 col=mix(wood,bark,band);col*=1.-groove*.6;
+  float ch=smoothstep(.004,.03,chip(p));col=mix(col,vec3(.72,.55,.34)*(.85+.25*vn(vec3(p.x*30.,p.y*90.,p.z*30.))),ch);
+  vec3 fp=p*6.+vec3(0.,uT*.22,uT*.07);vec3 fi=floor(fp);vec3 fo=h33(fi);
+  vec3 cc=fract(fp)-.5-(fo-.5)*.55-vec3(sin(uT*.9+fo.x*20.),cos(uT*.7+fo.y*20.),0.)*.08;
+  float ff=step(.72,h31(fi+7.))*smoothstep(.1,0.,length(cc))*(.45+.55*sin(uT*2.3+fo.z*40.));
+  m.alb=col;m.spec=mix(.4,.12,band);m.pw=mix(30.,12.,band);
+  m.emi=vec3(.85,1.,.35)*max(ff,0.)*1.5;
+  m.ink=vec3(1.,.86,.52);m.inkMetal=.5;m.outl=vec3(.03,.02,.01);m.outA=.7;return m;`},
+ {id:'wizard',cls:'Wizard',name:'Arcane sapphire',tier:'Legendary',anim:1,symd:-.005,
+  d:'Deep blue nebula with twinkling stars and a rune circle cut into every face, glowing from inside the grooves. The faces are carved in and glow cyan.',
+  chip:`return 0.;`,
+  hgt:`float cr=length(uv-.5);float ring=smoothstep(.012,0.,abs(cr-.43))+smoothstep(.008,0.,abs(cr-.468));
+  float ang=atan(uv.y-.5,uv.x-.5);float tick=step(.55,fract(ang/6.2832*28.+k*.3))*smoothstep(.014,0.,abs(cr-.449));
+  return -(ring+tick*.8)*.004;`,
+  glsl:`M m=mk();
+  float n=fbm(p*2.2+vec3(0.,uT*.05,0.));
+  vec3 c=mix(vec3(.02,.03,.15),vec3(.2,.06,.38),smoothstep(.35,.75,n));
+  c+=vec3(.05,.22,.45)*pow(fbm(p*4.+5.),3.)*1.6;
+  float hs=h31(floor(p*70.));float star=step(.992,hs)*(.55+.45*sin(uT*3.+hs*60.));
+  float cr=length(uv-.5);
+  float ring=smoothstep(.009,0.,abs(cr-.43))+smoothstep(.006,0.,abs(cr-.468));
+  float ang=atan(uv.y-.5,uv.x-.5);
+  float tick=step(.55,fract(ang/6.2832*28.+k*.3))*smoothstep(.012,0.,abs(cr-.449));
+  float pulse=.62+.38*sin(uT*1.6+k);
+  m.alb=c+vec3(star);m.emi=vec3(.25,.7,1.)*(ring+tick*.8)*pulse+vec3(star)*.5;
+  m.spec=.8;m.pw=90.;
+  m.ink=vec3(.62,.96,1.);m.inkGlow=1.;return m;`},
+ {id:'necro',cls:'Necromancer',name:'Grave bone',tier:'Epic',anim:1,symd:-.005,
+  d:'Pitted ivory bone with deep cracks that pulse with sickly green light. The edges have worn away to spongy bone underneath. The faces are carved in and filled with dark umber.',
+  chip:`return chipN(q,6.,.52,.07,11.);`,
+  hgt:`vec3 vc=vor(p*3.2+fbm(p*3.)*.35);float cr=vc.y-vc.x;
+  float h=-smoothstep(.05,0.,cr)*.009-smoothstep(.14,0.,cr)*.002;
+  h-=smoothstep(.55,.8,fbm(p*15.+2.))*.003;h+=fbm(p*6.)*.002;return h;`,
+  glsl:`M m=mk();
+  float g=fbm(p*6.);
+  vec3 bone=mix(vec3(.78,.73,.6),vec3(.93,.9,.8),g);
+  bone-=.13*smoothstep(.55,.8,fbm(p*15.+2.));
+  float ch=smoothstep(.004,.03,chip(p));
+  vec3 sp=vec3(.62,.56,.42)*(.55+.6*smoothstep(.0,.4,vor(p*40.).x));bone=mix(bone,sp,ch);
+  vec3 vc=vor(p*3.2+fbm(p*3.)*.35);float cr=vc.y-vc.x;
+  float crack=smoothstep(.05,0.,cr);float halo=smoothstep(.14,0.,cr);
+  float pulse=.55+.45*sin(uT*1.3+vc.z*6.);
+  m.alb=mix(bone,vec3(.04,.07,.03),crack);
+  m.emi=vec3(.3,1.,.35)*(crack*.95+halo*.22)*pulse;
+  m.spec=mix(.3,.08,ch);m.pw=20.;
+  m.ink=vec3(.17,.1,.07);return m;`},
+ {id:'cleric',cls:'Cleric',name:'Rose window',tier:'Legendary',anim:1,symd:.004,
+  d:'A backlit rose window on every face, made of rippled cathedral glass with a few bubbles, held in raised lead lines. Light swells slowly outward. The faces are raised white glass outlined in lead.',
+  chip:`return 0.;`,
+  hgt:`vec2 d=uv-.5;float r=length(d);float ang=atan(d.y,d.x)/6.2832;
+  float rg=r<.25?0.:(r<.37?1.:(r<.5?2.:3.));float sg=rg==1.?12.:24.;float a=ang*sg+(rg==2.?.5:0.);float af=fract(a);
+  float ld=min(af,1.-af)/sg*6.2832*r;
+  float lw=max(smoothstep(.014,0.,ld)*step(.25,r)*step(rg,2.5),max(smoothstep(.014,0.,abs(r-.25)),max(smoothstep(.014,0.,abs(r-.37)),smoothstep(.015,0.,abs(r-.5)))));
+  lw=max(lw,smoothstep(.035,.01,bdf(uv)));
+  float h=sqrt(lw)*.006;
+  h+=(fbm(p*9.)-.5)*.004;
+  vec3 b=vor(p*26.);h-=smoothstep(.09,.02,b.x)*step(.8,b.z)*.002;return h;`,
+  glsl:`M m=mk();
+  vec2 d=uv-.5;float r=length(d);float ang=atan(d.y,d.x)/6.2832;
+  float rg=r<.25?0.:(r<.37?1.:(r<.5?2.:3.));
+  float sg=rg==1.?12.:24.;float a=ang*sg+(rg==2.?.5:0.);float ai=floor(a),af=fract(a);
+  vec3 gc=rg==0.?vec3(.1,.18,.62):rg==1.?(mod(ai,2.)<1.?vec3(.78,.06,.1):vec3(.95,.62,.1)):rg==2.?(mod(ai,2.)<1.?vec3(.06,.5,.24):vec3(.1,.28,.78)):vec3(.3,.08,.45);
+  vec3 gl=gc*(.72+.38*fbm(p*10.+ai*3.1+rg*7.));
+  vec3 b=vor(p*26.);gl*=1.+smoothstep(.09,.02,b.x)*step(.8,b.z)*.5;
+  float ld=min(af,1.-af)/sg*6.2832*r;
+  float lead=smoothstep(.011,.005,ld)*step(.25,r)*step(rg,2.5);
+  lead=max(lead,smoothstep(.012,.005,abs(r-.25)));lead=max(lead,smoothstep(.012,.005,abs(r-.37)));lead=max(lead,smoothstep(.013,.006,abs(r-.5)));
+  lead=max(lead,smoothstep(.03,.012,bd));
+  m.alb=mix(gl,vec3(.11,.11,.12),lead);
+  m.emi=gl*(1.-lead)*(.38+.22*sin(uT*1.1-r*9.));
+  m.spec=mix(1.,.5,lead);m.pw=mix(140.,40.,lead);
+  m.ink=vec3(1.,.97,.88);m.outl=vec3(.05,.05,.06);m.outA=1.;return m;`},
+ {id:'druid',cls:'Druid',name:'Living grove',tier:'Epic',anim:1,symd:-.005,
+  d:'Rough, weathered stone with a raised glowing vine and leaves around each face, pulsing like sap rising. Moss has grown into the crumbled edges. The faces are carved in and filled with cream.',
+  chip:`return chipN(q,8.,.5,.075,2.);`,
+  hgt:`float bd=bdf(uv);float h=fbm(p*8.)*.008+vn(p*40.)*.002;
+  vec3 v=vor(p*5.);h-=smoothstep(.05,0.,v.y-v.x)*.004;
+  float al=along(uv);float off=.088+.032*sin(al*18.85);
+  float vine=smoothstep(.018,.004,abs(bd-off));
+  float lx=(fract(al*6.)-.5)/6.;float sd=mod(floor(al*6.),2.)<1.?1.:-1.;
+  float leaf=smoothstep(1.,.6,length(vec2(lx/.036,(bd-off-sd*.026)/.016)));
+  return h+max(vine,leaf)*.006;`,
+  glsl:`M m=mk();
+  vec3 base=vec3(.2,.21,.19)*(.55+.8*fbm(p*8.));
+  vec3 v=vor(p*5.);base*=1.-smoothstep(.05,0.,v.y-v.x)*.5;
+  float ch=smoothstep(.004,.03,chip(p));
+  base=mix(base,vec3(.22,.4,.08)*(.5+.8*vn(p*140.)),max(ch,smoothstep(.72,.82,fbm(p*6.)*.85+(1.-bd)*.35)*.8));
+  float al=along(uv);float off=.088+.032*sin(al*18.85);
+  float vine=smoothstep(.016,.007,abs(bd-off));
+  float lx=(fract(al*6.)-.5)/6.;float sd=mod(floor(al*6.),2.)<1.?1.:-1.;
+  float leaf=smoothstep(1.,.8,length(vec2(lx/.036,(bd-off-sd*.026)/.016)));
+  float pulse=.55+.45*sin(uT*1.5-al*9.+k);
+  float glow=max(vine,leaf*.85);
+  m.alb=base+glow*vec3(.12,.34,.08);m.emi=vec3(.38,1.,.3)*glow*(.35+.85*pulse);
+  m.spec=mix(.25,.05,ch);m.pw=20.;
+  m.ink=vec3(.94,.95,.8);m.outl=vec3(.02,.07,.03);m.outA=1.;return m;`},
+ {id:'bard',cls:'Bard',name:'Velvet encore',tier:'Rare',symd:.004,
+  d:'Crushed crimson velvet with a soft pile, a raised gold border, and a raised gold scroll that waves around each face like a stave. The faces are raised gold outlined in dark wine.',
+  chip:`return 0.;`,
+  hgt:`float bd=bdf(uv);float h=(fbm(p*5.)-.5)*.005+vn(p*170.)*.001;
+  float al=along(uv);
+  float trim=smoothstep(.07,.055,bd);
+  float scroll=smoothstep(.014,.004,abs(bd-(.125+.022*sin(al*25.13))));
+  float dots=smoothstep(.018,.008,length(vec2((fract(al*4.+.125)-.5)/4.,bd-.147)));
+  return h+max(trim,max(scroll,dots))*.005;`,
+  glsl:`M m=mk();
+  float cr=fbm(p*5.);
+  vec3 vel=vec3(.45,.03,.09)*(.72+.4*fbm(p*28.))*(.7+.55*cr);
+  float al=along(uv);
+  float trim=smoothstep(.07,.055,bd);
+  float scroll=smoothstep(.012,.005,abs(bd-(.125+.022*sin(al*25.13))));
+  float dots=smoothstep(.016,.01,length(vec2((fract(al*4.+.125)-.5)/4.,bd-.147)));
+  float g=max(trim,max(scroll,dots));
+  m.alb=mix(vel,vec3(1.,.77,.36),g);m.metal=g;m.spec=mix(.3,1.,g);m.pw=mix(6.,50.,g);
+  m.ink=vec3(1.,.8,.4);m.inkMetal=1.;m.outl=vec3(.14,0.,.04);m.outA=1.;return m;`},
+ {id:'barbarian',cls:'Barbarian',name:'Emberscar',tier:'Epic',anim:1,symd:-.006,
+  d:'Pitted volcanic basalt with heavily broken edges, torn by three deep claw gouges full of flickering embers. The faces are carved in and filled with bone white.',
+  chip:`return chipN(q,5.,.42,.14,7.)+chipN(q,12.,.55,.05,1.);`,
+  hgt:`float h=fbm(p*10.)*.01;h-=smoothstep(.12,0.,vor(p*14.).x)*.006;
+  float t=dot(uv-.5,vec2(.82,.57)),s=dot(uv-.5,vec2(-.57,.82));
+  float wob=(fbm(vec3(uv*7.,k))-.5)*.05;float sp=0.;
+  for(int i=0;i<3;i++){float c=(float(i)-1.)*.17;float w=.05*(1.-smoothstep(.12,.44,abs(t+float(i)*.03)));float dd=abs(s-c+wob);sp=max(sp,smoothstep(w+.01,w*.3,dd));}
+  return h-sp*.014;`,
+  glsl:`M m=mk();
+  vec3 st=vec3(.13,.12,.12)*(.7+.6*fbm(p*10.));st*=1.-.5*smoothstep(.12,0.,vor(p*14.).x);
+  st+=.06*step(.975,h31(floor(p*90.)+3.));
+  float ch=smoothstep(.004,.04,chip(p));st=mix(st,vec3(.2,.19,.18)*(.7+.5*vn(p*60.)),ch);
+  float t=dot(uv-.5,vec2(.82,.57)),s=dot(uv-.5,vec2(-.57,.82));
+  float wob=(fbm(vec3(uv*7.,k))-.5)*.05;float sp=0.,hal=0.;
+  for(int i=0;i<3;i++){float c=(float(i)-1.)*.17;float w=.042*(1.-smoothstep(.12,.44,abs(t+float(i)*.03)));float dd=abs(s-c+wob);sp=max(sp,smoothstep(w,w-.012,dd));hal=max(hal,smoothstep(w+.03,w,dd));}
+  float fl=(.6+.4*sin(uT*2.1+t*12.+k))*(.7+.45*fbm(vec3(uv*9.,uT*.6+k)));
+  m.alb=mix(st,vec3(.12,.03,0.),max(sp,hal*.6));
+  m.emi=vec3(1.,.36,.05)*sp*fl*1.3+vec3(.6,.12,.02)*hal*(1.-sp)*fl*.5;
+  m.spec=.18;m.pw=14.;
+  m.ink=vec3(.95,.91,.82);m.outl=vec3(.03);m.outA=1.;return m;`}
+];
+
+const GEMS=[
+ {id:'ruby',cls:'Ruby',name:'Pigeon\'s blood',tier:'Epic',fx:1,symd:-.004,
+  d:'Clear, deep red ruby that throws faceted flashes as it turns, with fine silky needles inside. The faces are carved in and filled with gold outlined in dark garnet.',
+  inner:`float s=smoothstep(.93,1.,vn(vec3(p.x*28.+p.y*9.,p.y*2.5,p.z*28.)));return vec4(vec3(1.,.55,.5),s*2.5);`,
+  glsl:`M m=mk();m.tr=1.;m.ab=vec3(.3,4.5,3.6);m.ior=1.76;m.facet=1.1;m.cl=1.;m.spec=1.;m.pw=240.;m.alb=vec3(.45,.02,.05);
+  m.ink=vec3(1.,.8,.42);m.inkMetal=1.;m.outl=vec3(.16,0.,.03);m.outA=1.;return m;`},
+ {id:'sapphire',cls:'Star sapphire',name:'Cornflower star',tier:'Epic',fx:1,symd:-.004,
+  d:'Milky cornflower-blue sapphire with a six-rayed star that glides across each face as the die turns, the way a real star sapphire catches light. The faces are carved in and filled with platinum outlined in navy.',
+  glsl:`M m=mk();
+  vec3 c=mix(vec3(.03,.07,.38),vec3(.2,.32,.75),smoothstep(.3,.8,fbm(p*3.)));
+  c=mix(c,vec3(.45,.55,.85),smoothstep(.55,.8,fbm(p*9.+4.))*.35);
+  vec2 sc=vec2(dot(gH,gTX),dot(gH,gTY))*.9+.5;vec2 d=uv-sc;float st=0.;
+  for(int i=0;i<3;i++){float a=float(i)*1.0472+.3;vec2 pr=vec2(-sin(a),cos(a));st+=exp(-abs(dot(d,pr))*42.)*exp(-length(d)*2.6);}
+  st+=exp(-length(d)*10.)*1.2;float face=smoothstep(.2,.7,dot(nrm,gH));
+  m.alb=c;m.emi=vec3(.88,.92,1.)*st*face*1.1;m.cl=1.;m.spec=1.;m.pw=260.;
+  m.ink=vec3(.88,.9,.95);m.inkMetal=1.;m.outl=vec3(.02,.04,.18);m.outA=1.;return m;`},
+ {id:'emerald',cls:'Emerald',name:'Colombian green',tier:'Epic',fx:1,symd:-.004,
+  d:'Transparent emerald green with a mossy "garden" of inclusions deep inside, as real emeralds have. The faces are carved in and filled with gold outlined in deep green.',
+  inner:`float j=smoothstep(.58,.75,fbm(p*5.+2.));float b=step(.995,h31(floor(p*60.)));return vec4(mix(vec3(.35,.6,.4),vec3(1.),b),j*2.2+b*6.);`,
+  glsl:`M m=mk();m.tr=1.;m.ab=vec3(3.6,.45,2.4);m.ior=1.58;m.facet=.9;m.cl=1.;m.spec=1.;m.pw=220.;m.alb=vec3(.02,.35,.15);
+  m.ink=vec3(1.,.82,.44);m.inkMetal=1.;m.outl=vec3(0.,.1,.04);m.outA=1.;return m;`},
+ {id:'amethyst',cls:'Amethyst',name:'Chevron amethyst',tier:'Rare',fx:1,symd:-.004,
+  d:'Translucent purple quartz with darker chevron bands of colour running through it. The faces are carved in and filled with silver outlined in deep violet.',
+  inner:`float b=fract(dot(p,vec3(.35,1.,.2))*2.6+abs(p.x)*1.2+fbm(p*2.)*.4);float band=smoothstep(.35,.5,b)*smoothstep(.95,.8,b);return vec4(vec3(.4,.1,.7),band*4.5);`,
+  glsl:`M m=mk();m.tr=1.;m.ab=vec3(.35,1.1,.25);m.ior=1.54;m.facet=.7;m.cl=1.;m.spec=1.;m.pw=200.;m.alb=vec3(.3,.1,.45);
+  m.ink=vec3(.9,.9,.96);m.inkMetal=1.;m.outl=vec3(.12,.02,.2);m.outA=1.;return m;`},
+ {id:'diamond',cls:'Diamond',name:'Cubic cut',tier:'Legendary',fx:1,symd:-.004,shape:'chamfer',
+  d:'A water-clear diamond cut as a cube with bevelled edges. The bevels are cut into rows of small V-shaped facets, and the inner back faces carry a full brilliant pattern, so looking through the flat table you see a kaleidoscope of facets throwing rainbow fire. The faces are carved in and filled with platinum outlined in black.',
+  cut:`vec2 c=uv-.5;float h=0.;
+  for(int j=0;j<8;j++){float a=(float(j)+.5)*.7854;h=min(h,.0704-.32*dot(vec2(cos(a),sin(a)),c));}
+  for(int j=0;j<8;j++){float a=float(j)*.7854;h=min(h,.1664-.62*dot(vec2(cos(a),sin(a)),c));}
+  for(int j=0;j<16;j++){float a=(float(j)+.25)*.3927;h=min(h,.3017-.95*dot(vec2(cos(a),sin(a)),c));}
+  return h;`,
+  hgt:`float bd=bdf(uv);float w=1.-step(.285,bd);
+  float saw=abs(fract(along(uv)*6.)-.5);float rung=abs(fract(bd*9.)-.5);
+  return -w*(saw*.12+rung*.05);`,
+  glsl:`M m=mk();m.tr=1.;m.ab=vec3(.03,.03,.02);m.ior=2.42;m.disp=.14;m.cut=.8;m.cl=1.;m.spec=1.;m.pw=300.;m.alb=vec3(.8);
+  m.ink=vec3(.88,.9,.95);m.inkMetal=1.;m.outl=vec3(.02);m.outA=1.;return m;`},
+ {id:'opal',cls:'Opal',name:'Harlequin opal',tier:'Legendary',fx:1,symd:-.004,
+  d:'Milky white precious opal full of patches of colour (play of colour) that switch on and change hue as the angle changes. The faces are carved in and filled with deep navy outlined in white.',
+  glsl:`M m=mk();
+  vec3 base=mix(vec3(.8,.86,.92),vec3(.96,.96,.98),fbm(p*4.));
+  vec3 v=vor(p*8.+fbm(p*3.)*.9);vec3 cn=normalize(h33(vec3(v.z*57.,v.z*13.,v.z*7.))-.5);
+  vec3 Rr=reflect(gV,nrm);float a=abs(dot(Rr,cn));float it=smoothstep(.55,.95,a)*smoothstep(0.,.1,v.y-v.x)*(.5+.5*fbm(p*14.));
+  float hue=fract(v.z*3.+a*1.4);vec3 pc=.5+.5*cos(6.2832*(hue+vec3(0.,.33,.67)));
+  m.alb=mix(base,pc,it*.75)+vec3(-.04,0.,.04);m.emi=pc*it*.5;m.cl=1.;m.spec=1.;m.pw=220.;
+  m.ink=vec3(.07,.09,.25);m.outl=vec3(1.);m.outA=.75;return m;`},
+ {id:'labradorite',cls:'Labradorite',name:'Northern flash',tier:'Epic',fx:1,symd:-.004,
+  d:'Dark grey-green feldspar that flashes electric blue, teal and the odd gold patch when the light catches it (labradorescence). The faces are carved in and filled with silver outlined in black.',
+  glsl:`M m=mk();
+  vec3 base=vec3(.13,.15,.14)*(.7+.6*fbm(p*5.));base*=1.-.35*smoothstep(.6,.9,vn(vec3(p.x*3.,p.y*40.+p.x*8.,p.z*3.)));
+  vec3 v=vor(p*3.2+fbm(p*2.)*.5);vec3 pn=normalize(h33(vec3(v.z*31.,v.z*5.,v.z*71.))-.5);
+  float a=abs(dot(reflect(gV,nrm),pn));float fl=smoothstep(.62,.95,a)*(.55+.45*vn(vec3(p.x*6.,p.y*60.+p.x*14.,p.z*6.)));
+  float hh=h31(vec3(v.z*17.));vec3 fc=hh>.8?vec3(1.,.72,.18):mix(vec3(.08,.4,1.),vec3(.1,.9,.8),hh*1.25);
+  m.alb=base+fc*fl*.3;m.emi=fc*fl*.75;m.cl=1.;m.spec=1.;m.pw=220.;
+  m.ink=vec3(.88,.9,.94);m.inkMetal=1.;m.outl=vec3(.02);m.outA=1.;return m;`},
+ {id:'malachite',cls:'Malachite',name:'Banded malachite',tier:'Rare',symd:-.004,
+  d:'Polished green malachite with concentric bands like rings in a cut stone, and dark seams between them. The faces are carved in and filled with gold outlined in deep green.',
+  glsl:`M m=mk();
+  vec3 v=vor(p*1.8+fbm(p*2.)*.5);float b=fract(v.x*9.+fbm(p*4.)*1.6);
+  float band=smoothstep(.15,.45,b)*smoothstep(1.,.7,b);
+  vec3 c=mix(vec3(.02,.2,.11),vec3(.24,.74,.5),band);c=mix(c,vec3(.01,.1,.05),smoothstep(.05,0.,v.y-v.x));
+  m.alb=c;m.cl=1.;m.spec=1.;m.pw=220.;
+  m.ink=vec3(1.,.8,.42);m.inkMetal=1.;m.outl=vec3(0.,.08,.04);m.outA=1.;return m;`},
+ {id:'lapis',cls:'Lapis lazuli',name:'Pharaoh\'s blue',tier:'Rare',fx:1,symd:-.004,
+  d:'Deep ultramarine lapis with white calcite clouds and glittering flecks of gold pyrite that wink as it turns. The faces are carved in and filled with gold outlined in navy.',
+  glsl:`M m=mk();
+  vec3 c=vec3(.05,.11,.55)*(.6+.65*fbm(p*5.));
+  float cal=smoothstep(.62,.82,fbm(p*4.+3.));c=mix(c,vec3(.78,.8,.85),cal*.8);
+  float fk=step(.982,h31(floor(p*110.)));
+  m.alb=mix(c,vec3(1.,.8,.36),fk);m.metal=fk;m.cl=1.;m.spec=1.;m.pw=mix(200.,80.,fk);
+  m.ink=vec3(1.,.8,.42);m.inkMetal=1.;m.outl=vec3(.01,.02,.14);m.outA=1.;return m;`},
+ {id:'tiger',cls:'Tiger\'s eye',name:'Golden tiger\'s eye',tier:'Rare',fx:1,symd:-.004,
+  d:'Golden-brown bands with a silky shimmer (chatoyancy) that rolls across the stone as you turn it. The faces are carved in and filled with cream outlined in dark brown.',
+  glsl:`M m=mk();
+  float y=p.y*4.+fbm(p*1.5)*.7+sin(p.x*2.+p.z*1.5)*.15;float bd2=fract(y);
+  float hb=h31(vec3(floor(y),3.,7.));vec3 c=mix(vec3(.2,.09,.02),mix(vec3(.62,.36,.08),vec3(.9,.62,.18),hb),smoothstep(.1,.4,bd2)*smoothstep(1.,.85,bd2)*step(.15,hb))*(.82+.3*vn(vec3(p.x*90.,p.y*5.,p.z*90.)));
+  vec3 A=normalize(vec3(sin(floor(y)*1.7)*.5+.2,1.,cos(floor(y)*2.3)*.4));
+  float th=dot(A,gH);float ch=pow(max(0.,1.-th*th),18.)*smoothstep(.05,.3,bd2)*smoothstep(1.,.8,bd2);
+  m.alb=c;m.emi=vec3(1.,.78,.38)*ch*.65;m.cl=1.;m.spec=1.;m.pw=200.;
+  m.ink=vec3(1.,.95,.84);m.outl=vec3(.12,.05,0.);m.outA=1.;return m;`}
+];
+const COSMOS=[
+ {id:'sun',cls:'Sun',name:'Molten core',tier:'Legendary',anim:1,symd:-.004,halo:'vec3(1.,.5,.12)',haloK:'7.',
+  d:'Swirling molten plasma that folds and flows across the die, with bright filaments, darker cooling crust and a corona glowing around the outline. The faces are carved in and filled with dark umber outlined in white-hot light.',
+  glsl:`M m=mk();vec3 d=normalize(p);float t=uT*.07;vec3 q=d*1.8;
+  vec3 w1=vec3(fbm(q+vec3(t,0.,0.)),fbm(q+vec3(5.2,1.3,t)),fbm(q+vec3(2.,t,7.)));
+  vec3 w2=vec3(fbm(q+3.*w1+vec3(1.7,9.2,t*1.3)),fbm(q+3.*w1+vec3(8.3,2.8,-t)),fbm(q+3.*w1+vec3(t,4.,2.)));
+  float f=fbm(q*1.3+3.5*w2);float rid=1.-abs(2.*fbm(q*2.2+4.*w2+vec3(t*2.))-1.);
+  float ht=clamp(f*1.25+pow(rid,6.)*.55-.2,0.,1.4);
+  vec3 c=mix(vec3(.3,.02,0.),vec3(1.,.3,.02),smoothstep(.05,.45,ht));c=mix(c,vec3(1.,.72,.2),smoothstep(.45,.8,ht));c=mix(c,vec3(1.,.97,.86),smoothstep(.85,1.2,ht));
+  m.alb=c*.2;m.emi=c*1.1;m.spec=.25;m.pw=30.;
+  m.ink=vec3(.16,.03,0.);m.outl=vec3(1.,.95,.75);m.outA=.65;return m;`},
+ {id:'earth',cls:'Earth',name:'Pale blue dot',tier:'Epic',anim:1,symd:-.004,halo:'vec3(.35,.6,1.)',haloK:'22.',
+  d:'Oceans, continents and polar ice wrap around the die like a globe, with weather drifting across it and a thin blue atmosphere at the outline. The faces are carved in and filled with gold outlined in deep navy.',
+  glsl:`M m=mk();vec3 d=rotY(normalize(p),uT*.04);
+  float n=fbm(d*2.4+3.)+.12*fbm(d*9.);float land=smoothstep(.5,.53,n);float lat=abs(d.y);
+  vec3 oc=mix(vec3(.02,.09,.33),vec3(.04,.26,.5),smoothstep(.35,.5,n));
+  vec3 ld=mix(vec3(.16,.38,.11),vec3(.58,.47,.26),smoothstep(.5,.75,fbm(d*5.)));
+  float ice=smoothstep(.78,.86,lat+fbm(d*6.)*.12);
+  vec3 c=mix(mix(oc,ld,land),vec3(.92,.95,1.),ice);
+  vec3 dc=rotY(normalize(p),uT*.07);float cl=smoothstep(.52,.75,fbm(dc*4.+vec3(uT*.02)));
+  c=mix(c,vec3(1.),cl*.85);
+  m.alb=c;m.spec=mix(.9,.1,max(max(land,ice),cl));m.pw=60.;
+  m.ink=vec3(1.,.82,.42);m.inkMetal=.6;m.outl=vec3(.02,.05,.16);m.outA=1.;return m;`},
+ {id:'moon',cls:'Moon',name:'Tranquility',tier:'Rare',symd:-.005,
+  d:'Grey lunar dust with dark maria (the "seas") and craters of every size in real relief, from huge basins with raised rims down to tiny pits. The faces are carved in and filled with charcoal.',
+  hgt:`float h=crat(p,1.5,.35).x+crat(p+3.1,3.4,.25).x+crat(p+7.7,7.5,.2).x+crat(p+1.3,16.,.3).x;
+  return (h+fbm(p*20.)*.0015)*2.;`,
+  glsl:`M m=mk();vec3 d=normalize(p);float mar=smoothstep(.55,.62,fbm(d*1.8+5.));
+  vec3 c=mix(vec3(.66,.65,.64),vec3(.32,.32,.34),mar)*(.85+.25*fbm(p*12.));
+  vec2 c1=crat(p,1.5,.35),c2=crat(p+3.1,3.4,.25),c3=crat(p+7.7,7.5,.2);
+  float bowl=min(0.,c1.x*6.+c2.x*10.+c3.x*16.);c*=1.+bowl*1.2;
+  c+=vec3(.12)*(c1.y+c2.y*.8+c3.y*.5);
+  float ej=step(.85,vor(p*1.5).z)*smoothstep(1.,.3,vor(p*1.5).x/.5);c+=vec3(.1)*ej;
+  m.alb=c;m.spec=.05;m.pw=8.;
+  m.ink=vec3(.08,.08,.09);return m;`},
+ {id:'mars',cls:'Mars',name:'Dust storm',tier:'Epic',anim:1,symd:-.005,
+  d:'Deep rust canyons and craters in real relief, a glittering polar ice cap, and a planet-wide dust storm that sweeps across the die. The faces are carved in and filled with cream outlined in dark rust.',
+  hgt:`vec3 d=normalize(p);float lon=atan(d.z,d.x);
+  float ridge=1.-abs(2.*fbm(d*4.+2.)-1.);float h=ridge*.012;
+  float cy=abs(d.y+.06+.06*sin(lon*2.5))+fbm(d*9.)*.03;h-=smoothstep(.06,0.,cy)*.02;
+  vec3 v=vor(p*5.+2.);h-=smoothstep(.2,0.,v.x)*.012*step(.5,v.z);h+=smoothstep(.16,.22,v.x)*smoothstep(.28,.22,v.x)*.004*step(.5,v.z);
+  return h+fbm(p*16.)*.003;`,
+  glsl:`M m=mk();vec3 d=normalize(p);float lon=atan(d.z,d.x);
+  float n=fbm(d*3.+1.);vec3 c=mix(vec3(.5,.17,.07),vec3(.86,.44,.19),n);
+  float ridge=1.-abs(2.*fbm(d*4.+2.)-1.);c=mix(c,vec3(.32,.1,.05),smoothstep(.6,.9,ridge)*.6);
+  float cy=abs(d.y+.06+.06*sin(lon*2.5))+fbm(d*9.)*.03;c=mix(c,vec3(.2,.06,.03),smoothstep(.06,0.,cy));
+  float cap=smoothstep(.83,.88,d.y+fbm(d*8.)*.06);c=mix(c,vec3(.96,.92,.9),cap);
+  vec3 sd=rotY(d,uT*.18);float storm=smoothstep(.5,.75,fbm(sd*3.+vec3(0.,uT*.05,0.)))*smoothstep(.75,.2,abs(d.y));
+  c=mix(c,vec3(.93,.62,.36),storm*.8);
+  m.alb=c;m.spec=mix(.06,.9,cap);m.pw=mix(10.,120.,cap);m.emi=vec3(1.)*cap*step(.992,h31(floor(p*120.)))*.8;
+  m.ink=vec3(1.,.93,.8);m.outl=vec3(.22,.06,.02);m.outA=1.;return m;`},
+ {id:'jupiter',cls:'Jupiter',name:'Storm giant',tier:'Epic',anim:1,symd:-.004,
+  d:'Churning, painterly cloud bands that curl into each other like the close-up photos from orbit, with the Great Red Spot spiralling as it drifts around the die. The faces are carved in and filled with dark brown outlined in cream.',
+  glsl:`M m=mk();vec3 d=normalize(p);float t=uT*.05;
+  vec3 gc=rotY(normalize(vec3(.93,-.36,0.)),uT*.05);vec3 dd=d-gc;vec3 east=normalize(cross(vec3(0.,1.,0.),gc));
+  vec2 lp=vec2(dot(dd,east)/.26,(d.y-gc.y)/.13);float ov=length(lp);
+  float sa=(1.-smoothstep(0.,1.2,ov))*(2.5+uT*.6);vec2 rl=mat2(cos(sa),-sin(sa),sin(sa),cos(sa))*lp;
+  vec3 q=vec3(d.x*2.,d.y*9.,d.z*2.);
+  vec3 w=vec3(fbm(q+vec3(t,0.,0.)),fbm(q+vec3(4.,t,1.)),fbm(q+vec3(2.,3.,t)));
+  float y=d.y*7.+(fbm(q*.8+2.5*w+vec3(t))-.5)*.9;float b=smoothstep(.32,.68,fbm(vec3(1.7,y,3.2)))*(.85+.15*fbm(vec3(d.x*3.,d.y*40.,d.z*3.)+w));
+  vec3 c=mix(vec3(.6,.32,.16),vec3(.93,.86,.72),smoothstep(.15,.85,b));
+  c=mix(c,vec3(.88,.5,.22),smoothstep(.55,.85,fbm(q*1.5+3.*w))*.6);c=mix(c,vec3(.42,.48,.6),smoothstep(.75,.95,fbm(q*2.5+5.*w+9.))*smoothstep(.3,.6,b)*.7);
+  c=mix(c,vec3(.32,.2,.16),smoothstep(.7,.9,fbm(q*2.+4.*w+5.))*.4);
+  float sp=fbm(vec3(rl*2.5,1.));vec3 rs=mix(vec3(.65,.2,.1),vec3(.95,.55,.35),sp);rs=mix(rs,vec3(1.,.85,.7),smoothstep(.85,.6,ov)*smoothstep(.4,.7,ov)*.4);
+  c=mix(c,rs,smoothstep(1.05,.8,ov));
+  m.alb=c;m.spec=.2;m.pw=16.;
+  m.ink=vec3(.2,.09,.03);m.outl=vec3(1.,.95,.85);m.outA=.85;return m;`},
+ {id:'saturn',cls:'Saturn',name:'Ring of stones',tier:'Legendary',anim:1,symd:-.004,ring:1,
+  d:'Soft butterscotch bands, a shimmering aurora around the north pole, and a ring made of hundreds of tumbling rocks and ice chunks orbiting the die, over a fine dust disk with the Cassini gap. The rocks pass behind and in front of the die. The faces are carved in and filled with dark brown outlined in cream.',
+  glsl:`M m=mk();vec3 d=normalize(p);float y=d.y*9.+fbm(d*5.+vec3(uT*.02))*.5;
+  vec3 c=mix(vec3(.76,.62,.38),vec3(.96,.88,.66),.5+.5*sin(y));c*=.9+.14*fbm(vec3(d.x*4.,d.y*30.,d.z*4.));
+  float au=smoothstep(.05,0.,abs(d.y-.8+.03*sin(atan(d.z,d.x)*6.+uT)))*(.55+.45*sin(atan(d.z,d.x)*9.-uT*1.7));
+  m.alb=c;m.emi=mix(vec3(.2,.9,.7),vec3(.6,.3,1.),.5+.5*sin(uT*.7))*au*.9;m.spec=.15;m.pw=14.;
+  m.ink=vec3(.22,.13,.05);m.outl=vec3(1.,.96,.84);m.outA=.8;return m;`},
+ {id:'neptune',cls:'Neptune',name:'Abyssal ice',tier:'Epic',anim:1,symd:-.004,halo:'vec3(.25,.5,1.)',haloK:'20.',
+  d:'Glossy deep-blue ice giant with swirling currents, a dark spiral storm, bright cirrus streaks racing past, and a soft blue glow inside like light under deep water. The faces are carved in and glow pale ice blue.',
+  glsl:`M m=mk();vec3 d=normalize(p);float t=uT*.06;
+  vec3 q=vec3(d.x*2.5,d.y*6.,d.z*2.5);vec3 w=vec3(fbm(q+vec3(t,0.,0.)),fbm(q+vec3(3.,t,2.)),fbm(q+vec3(1.,4.,t)));
+  float f=fbm(q+3.*w);vec3 c=mix(vec3(.02,.07,.32),vec3(.12,.38,.95),smoothstep(.3,.75,f));
+  vec3 gc=rotY(normalize(vec3(.95,-.28,0.)),uT*.09);vec3 east=normalize(cross(vec3(0.,1.,0.),gc));vec3 dd=d-gc;
+  vec2 lp=vec2(dot(dd,east)/.22,(d.y-gc.y)/.11);float ov=length(lp);float sa=(1.-smoothstep(0.,1.,ov))*(3.+uT);
+  vec2 rl=mat2(cos(sa),-sin(sa),sin(sa),cos(sa))*lp;c=mix(c,vec3(.01,.03,.15)*(.6+.8*fbm(vec3(rl*3.,2.))),smoothstep(1.,.7,ov));
+  vec3 rd2=rotY(d,uT*.15);float wisp=smoothstep(.68,.85,fbm(vec3(rd2.x*3.,d.y*26.,rd2.z*3.)+2.*w));
+  c=mix(c,vec3(.9,.97,1.),wisp*.9);
+  m.alb=c;m.emi=vec3(.05,.25,.6)*smoothstep(.4,.8,f)*.6;m.cl=.6;m.ior=1.33;m.spec=.8;m.pw=90.;
+  m.ink=vec3(.75,.92,1.);m.inkGlow=1.;return m;`},
+ {id:'pluto',cls:'Pluto',name:'Frozen heart',tier:'Rare',symd:-.004,halo:'vec3(.35,.6,1.)',haloK:'30.',
+  d:'An icy dwarf planet with jagged bladed ridges in real relief, rust-red highlands, a glittering nitrogen-ice heart, and a faint blue haze around the outline. The faces are carved in and filled with dark brown outlined in ice white.',
+  hgt:`vec3 d=normalize(p);float bl=1.-abs(2.*fbm(vec3(d.x*7.,d.y*3.,d.z*7.)+1.)-1.);
+  float hp0=atan(d.x,d.z)/.9;vec2 hp=vec2(hp0,-(d.y-.05)/1.)/.38;hp.y+=.25;float hh=pow(dot(hp,hp)-1.,3.)-hp.x*hp.x*hp.y*hp.y*hp.y;float ht=smoothstep(.04,-.04,hh);
+  return (pow(bl,3.)*.012)*(1.-ht)+fbm(p*14.)*.002;`,
+  glsl:`M m=mk();vec3 d=normalize(p);
+  vec3 c=mix(vec3(.62,.52,.42),vec3(.82,.74,.64),fbm(d*4.));
+  c=mix(c,vec3(.42,.16,.1),smoothstep(.0,-.35,d.y+fbm(d*3.)*.35-.1)*.9);
+  float bl=1.-abs(2.*fbm(vec3(d.x*7.,d.y*3.,d.z*7.)+1.)-1.);c*=.8+.3*pow(bl,3.);
+  vec2 hp=vec2(atan(d.x,d.z)/.9,-(d.y-.05))/.38;hp.y+=.25;float hh=pow(dot(hp,hp)-1.,3.)-hp.x*hp.x*hp.y*hp.y*hp.y;float ht=smoothstep(.04,-.04,hh);
+  c=mix(c,vec3(.97,.96,.95),ht);float gl=ht*step(.985,h31(floor(p*130.)));
+  m.alb=c;m.spec=mix(.12,1.,ht);m.pw=mix(14.,160.,ht);m.emi=vec3(.8,.9,1.)*gl;
+  m.ink=vec3(.16,.08,.05);m.outl=vec3(.97,.95,.92);m.outA=.7;return m;`},
+ {id:'blackhole',cls:'Black hole',name:'Event horizon',tier:'Legendary',anim:1,symd:-.004,bh:1,
+  d:'A black hole sealed inside a smoked-glass die. Light really bends around it: the violet disk wraps over the top and under the bottom of the black sphere, so you see its far side lensed around the shadow from every angle, with a thin photon ring hugging the edge and the side spinning toward you burning brighter. The faces are carved in and glow pale lilac.',
+  glsl:`M m=mk();vec3 dr=refract(gV,nrm,1./1.05);if(dot(dr,dr)<.01)dr=gV;float a;
+  vec3 bc=bhTrace(p,dr,a);
+  m.alb=vec3(.01,0.,.02);m.emi=bc;m.cl=1.;m.ior=1.5;m.spec=1.;m.pw=250.;
+  m.ink=vec3(.86,.74,1.);m.inkGlow=1.;return m;`},
+ {id:'meteorite',cls:'Meteorite',name:'Pallasite',tier:'Epic',symd:-.005,
+  d:'A slice of pallasite, the rarest kind of meteorite: a web of etched nickel-iron holding golden-green olivine crystals that glow when light passes through them. The edges keep their black fusion crust from entry. The faces are carved in and filled with black outlined in silver.',
+  chip:`return chipN(q,7.,.56,.07,4.);`,
+  hgt:`float bd=bdf(uv);float cr=1.-smoothstep(.08,.11,bd);vec3 v=vor(p*4.5);
+  float crys=smoothstep(.1,.2,v.y-v.x);
+  return cr*(-smoothstep(.3,0.,vor(p*9.).x)*.006+.003)+(1.-cr)*(-crys*.004-.0006*wid(p));`,
+  glsl:`M m=mk();vec3 v=vor(p*4.5);float crys=smoothstep(.1,.2,v.y-v.x);
+  vec3 ol=mix(vec3(.6,.4,.07),vec3(.44,.42,.1),fbm(p*3.+v.z*5.));ol=mix(ol,vec3(.24,.12,.03),smoothstep(.55,.8,fbm(p*9.+v.z*11.))*.8);ol*=.6+.5*v.z;ol*=.6+.6*smoothstep(.1,.4,v.y-v.x);
+  float wl=wid(p);vec3 metal=vec3(.6,.61,.64)*(1.-wl*.4);
+  float bd2=bdf(uv);float cr=1.-smoothstep(.08,.11,bd2);float ch=smoothstep(.004,.03,chip(p));cr*=1.-ch;
+  vec3 crust=vec3(.08,.06,.05)*(.7+.6*fbm(p*12.));
+  vec3 c=mix(metal,ol,crys);
+  m.alb=mix(c,crust,cr);m.metal=(1.-crys)*(1.-cr);m.emi=ol*crys*(1.-cr)*.35*(.5+.5*fbm(p*5.+v.z*3.));
+  m.cl=crys*(1.-cr)*.8;m.ior=1.65;m.spec=mix(.9,.35,cr);m.pw=mix(70.,20.,cr);
+  m.ink=vec3(.03);m.outl=vec3(.85);m.outA=.55*(1.-cr);return m;`}
+];
+const HEAD=`precision highp float;
+uniform vec2 uRes;uniform mat3 uR;uniform float uView,uT,uFaces;uniform sampler2D uSym;
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h31(i),h31(i+vec3(1.,0.,0.)),f.x),mix(h31(i+vec3(0.,1.,0.)),h31(i+vec3(1.,1.,0.)),f.x),f.y),
+  mix(mix(h31(i+vec3(0.,0.,1.)),h31(i+vec3(1.,0.,1.)),f.x),mix(h31(i+vec3(0.,1.,1.)),h31(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.97;}
+vec3 vor(vec3 p){vec3 i=floor(p),f=fract(p);float d1=8.,d2=8.,id=0.;
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(float(x),float(y),float(z));vec3 r=g+h33(i+g)-f;float d=dot(r,r);
+  if(d<d1){d2=d1;d1=d;id=h31(i+g+.5);}else if(d<d2)d2=d;}
+ return vec3(sqrt(d1),sqrt(d2),id);}
+struct M{vec3 alb;float spec;float pw;float metal;vec3 emi;vec3 ink;float inkGlow;float inkMetal;vec3 outl;float outA;float engr;float tr;vec3 ab;float ior;float facet;float disp;float cl;float cut;};
+vec3 gV,gTX,gTY,gH;
+M mk(){M m;m.alb=vec3(.5);m.spec=.3;m.pw=30.;m.metal=0.;m.emi=vec3(0.);m.ink=vec3(1.);m.inkGlow=0.;m.inkMetal=0.;m.outl=vec3(0.);m.outA=0.;m.engr=0.;m.tr=0.;m.ab=vec3(0.);m.ior=1.5;m.facet=0.;m.disp=0.;m.cl=0.;m.cut=0.;return m;}
+vec3 envc(vec3 d){vec3 c=mix(vec3(.05,.045,.05),vec3(.42,.4,.43),smoothstep(-.3,.9,d.y));c+=vec3(.22,.2,.22)*smoothstep(-.2,-1.,d.z);
+ c+=vec3(2.6)*pow(max(dot(d,normalize(vec3(-.5,.65,.7))),0.),40.)+vec3(.9)*pow(max(dot(d,normalize(vec3(-.5,.65,.7))),0.),8.);
+ c+=vec3(1.3,1.1,.9)*pow(max(dot(d,normalize(vec3(.75,.2,-.6))),0.),16.);
+ c+=vec3(1.1,1.15,1.25)*pow(max(dot(d,normalize(vec3(-.8,.15,-.5))),0.),14.);
+ c+=vec3(.7,.8,1.)*pow(max(dot(d,normalize(vec3(.2,.9,-.3))),0.),10.)*.8;
+ c+=vec3(.5,.42,.36)*pow(max(dot(d,normalize(vec3(.1,-1.,.2))),0.),4.)*.6;return c;}
+float sdb(vec3 q){
+#ifdef CHAMFER
+ vec3 a=abs(q);float d=max(a.x,max(a.y,a.z))-.71;
+ d=max(d,(a.x+a.y-1.2)*.7071);d=max(d,(a.y+a.z-1.2)*.7071);d=max(d,(a.x+a.z-1.2)*.7071);
+ return max(d,(a.x+a.y+a.z-1.66)*.57735);
+#else
+ vec3 d=abs(q)-vec3(.6);return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-.13;
+#endif
+}
+float bdf(vec2 uv){return 1.-max(abs(uv.x*2.-1.),abs(uv.y*2.-1.));}
+float edgeM(vec3 q){vec3 a=abs(q);float mx=max(a.x,max(a.y,a.z)),mn=min(a.x,min(a.y,a.z));return a.x+a.y+a.z-mx-mn;}
+float chipN(vec3 q,float fr,float th,float dp,float sd){float em=smoothstep(.45,.64,edgeM(q));return smoothstep(th+.07,th+.25,vn(q*fr+sd))*em*dp*.6;}
+float sym(vec2 uv,float k){uv=clamp(uv,.004,.996);return texture2D(uSym,vec2((mod(k,3.)+uv.x)/3.,(floor(k/3.)+uv.y)/2.)).r*uFaces;}
+vec3 rotY(vec3 d,float a){float c=cos(a),s=sin(a);return vec3(c*d.x+s*d.z,d.y,-s*d.x+c*d.z);}
+float wid(vec3 p){float l=0.;vec3 g=vor(p*2.5);for(int i=0;i<3;i++){vec3 n=normalize(i==0?vec3(1.,1.,1.):(i==1?vec3(1.,-1.,1.):vec3(-1.,1.,1.)));float w=.4+.6*h31(vec3(g.z*13.,float(i),3.));float s=fract(dot(p,n)*11.+fbm(p*3.)*.25);l=max(l,smoothstep(.07,0.,abs(s-.5))*w);}return l;}
+vec3 space(vec3 d){float n=fbm(d*2.5+7.);vec3 c=mix(vec3(.004,0.,.012),vec3(.26,.04,.42),smoothstep(.58,.9,n));
+ c+=vec3(.55,.15,.9)*pow(fbm(d*5.+2.),5.)*.9;float st=step(.992,h31(floor(d*150.)))*(.5+.5*h31(floor(d*150.)+3.));return c+vec3(.95,.88,1.)*st;}
+vec3 bhTrace(vec3 p,vec3 d,out float hit){
+ // light paths around a black hole: positions measured in Schwarzschild radii, bent by the
+ // photon equation a = -1.5 h^2 p / r^5, so the far side of the disk lenses over and under the shadow
+ float rs=.115;vec3 ax=normalize(vec3(.12,1.,.18));vec3 b1=normalize(cross(ax,vec3(0.,0.,1.))),b2=cross(ax,b1);
+ vec3 P=p/rs;float h2=dot(cross(P,d),cross(P,d));vec3 col=vec3(0.);float tr=1.;hit=0.;
+ for(int i=0;i<110;i++){float r=length(P);if(r<1.){hit=1.;return col;}
+  float ds=clamp(r*.09,.04,.5);vec3 Pn=P+d*ds;
+  float s0=dot(P,ax),s1=dot(Pn,ax);
+  if(s0*s1<0.){vec3 hp=mix(P,Pn,s0/(s0-s1));float hr=length(hp);
+   if(hr>2.6&&hr<5.6){float an=atan(dot(hp,b2),dot(hp,b1));float sw=an+9./hr-uT*1.4;
+    float den=smoothstep(2.6,3.,hr)*smoothstep(5.6,4.,hr)*(.3+.7*fbm(vec3(cos(sw)*1.6,sin(sw)*1.6,hr*.9)));
+    vec3 vel=normalize(cross(ax,hp));float beam=pow(clamp(1.+.55*dot(vel,-d),.25,2.),3.);
+    float red=sqrt(max(1.-1./hr,0.));
+    vec3 dc=mix(vec3(.36,.05,.8),vec3(1.,.82,1.),smoothstep(4.2,2.8,hr))*beam*red;
+    col+=tr*dc*den*1.6;tr*=1.-den*.75;}}
+  d=normalize(d-1.5*h2*P/pow(r,5.)*ds);P=Pn;
+  if(r>14.&&dot(P,d)>0.)break;}
+ col+=tr*space(d);return col;}
+vec2 crat(vec3 p,float sc,float th){vec3 v=vor(p*sc);float on=step(th,v.z);
+ float R=mix(.18,.5,fract(v.z*7.31));float x=v.x/R;float dep=R/sc;
+ float bowl=x<1.?(x*x-1.):0.;float rim=exp(-pow((x-1.)/.24,2.));
+ return vec2((bowl*.22+rim*.07)*dep*on,rim*on);}
+float along(vec2 uv){return abs(uv.x-.5)>abs(uv.y-.5)?uv.y:uv.x;}
+`;
+const MAIN=`
+#define WEAR .5
+float sd(vec3 q){return sdb(q)+chip(q);}
+void face(vec3 q,out float k,out vec2 uv,out vec3 tx,out vec3 ty){vec3 a=abs(q);
+if(a.z>=a.x&&a.z>=a.y){if(q.z>0.){k=0.;uv=vec2(q.x,-q.y);tx=vec3(1.,0.,0.);ty=vec3(0.,-1.,0.);}else{k=1.;uv=vec2(-q.x,-q.y);tx=vec3(-1.,0.,0.);ty=vec3(0.,-1.,0.);}}
+else if(a.x>=a.y){if(q.x>0.){k=2.;uv=vec2(-q.z,-q.y);tx=vec3(0.,0.,-1.);ty=vec3(0.,-1.,0.);}else{k=3.;uv=vec2(q.z,-q.y);tx=vec3(0.,0.,1.);ty=vec3(0.,-1.,0.);}}
+else{if(q.y>0.){k=4.;uv=vec2(q.x,q.z);tx=vec3(1.,0.,0.);ty=vec3(0.,0.,1.);}else{k=5.;uv=vec2(q.x,-q.z);tx=vec3(1.,0.,0.);ty=vec3(0.,0.,-1.);}}
+uv=clamp(uv/1.46+.5,.004,.996);}
+#ifdef RING
+float rband(float r){return smoothstep(.93,.98,r)*smoothstep(1.27,1.22,r)*(1.-.92*smoothstep(.022,.01,abs(r-1.12)))*(.5+.35*sin(r*38.)+.15*sin(r*91.));}
+float rk(vec3 P,out float id){vec3 ax=normalize(vec3(.22,1.,.12));vec3 b1=normalize(cross(ax,vec3(0.,0.,1.))),b2=cross(ax,b1);
+ vec2 q=vec2(dot(P,b1),dot(P,b2));float y=dot(P,ax);float a=uT*.08;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;
+ vec2 ci=floor(q/.05);float d=9.;id=0.;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 g=ci+vec2(float(i),float(j));vec3 h=h33(vec3(g,7.));
+  vec2 cc=(g+.2+.6*h.xy)*.05;float dens=rband(length(cc))*2.1;
+  if(h.z<dens){float rad=.008+.022*pow(fract(h.z*13.1),2.);float cy=(fract(h.x*7.7)-.5)*.035;
+   vec3 lp=vec3(q-cc,y-cy);float dd=length(lp)-rad*(1.+.45*(vn(lp*260./max(rad*40.,.4)+h*10.)-.5));
+   if(dd<d){d=dd;id=fract(h.z*31.7);}}}
+ return d;}
+#endif
+vec4 post(vec4 c,vec3 ro,vec3 rd,float md,float th){
+#ifdef HALO
+ if(c.a<1.){float g=exp(-max(md,0.)*HALOK)*.85;c.rgb+=HALO*g*(1.-c.a);c.a+=g*(1.-c.a);}
+#endif
+#ifdef RING
+ vec3 ax=normalize(vec3(.22,1.,.12));vec3 b1=normalize(cross(ax,vec3(0.,0.,1.))),b2=cross(ax,b1);
+ vec3 Lo=uR*normalize(vec3(-.5,.65,.7));float dn=dot(rd,ax),oy=dot(ro,ax),H=.045;
+ vec4 dust=vec4(0.);float tp=1e9;
+ if(abs(dn)>1e-4){tp=-oy/dn;vec3 pt=ro+rd*tp;float r=length(pt);
+  if(tp>0.){float bd=rband(r);float al=bd*.55*(.7+.3*sin(r*140.));float lit=.5+.5*abs(dot(ax,Lo));
+   dust=vec4(vec3(.82,.72,.56)*lit*al,al);}else tp=1e9;}
+ vec4 rock=vec4(0.);float trk=1e9;
+ if(abs(dn)>1e-4){float t0=(-H-oy)/dn,t1=(H-oy)/dn;if(t0>t1){float tt=t0;t0=t1;t1=tt;}
+  float t=max(t0,0.);float id;
+  for(int i=0;i<56;i++){if(t>t1||t>th)break;float d=rk(ro+rd*t,id);if(d<.0012){trk=t;break;}t+=clamp(d*.8,.002,.04);}
+  if(trk<1e8){vec3 P=ro+rd*trk;vec2 e=vec2(.0015,0.);float i2;
+   vec3 n=normalize(vec3(rk(P+e.xyy,i2)-rk(P-e.xyy,i2),rk(P+e.yxy,i2)-rk(P-e.yxy,i2),rk(P+e.yyx,i2)-rk(P-e.yyx,i2)));
+   vec3 rc=id>.85?vec3(.86,.88,.92):mix(vec3(.5,.46,.41),vec3(.74,.64,.48),fract(id*9.7));
+   rc*=.85+.3*vn(P*120.);float lit=.18+.95*max(dot(n,Lo),0.)+.35*pow(max(dot(reflect(rd,n),Lo),0.),24.)*step(.85,id);
+   rock=vec4(rc*lit,1.);}}
+ vec4 L1=c,L2=rock,L3=dust;float d1=th,d2=trk,d3=tp;vec4 tv;float td;
+ if(d2<d1){tv=L1;L1=L2;L2=tv;td=d1;d1=d2;d2=td;}
+ if(d3<d1){tv=L1;L1=L3;L3=tv;td=d1;d1=d3;d3=td;}
+ if(d3<d2){tv=L2;L2=L3;L3=tv;td=d2;d2=d3;d3=td;}
+ c=L1+(L2+L3*(1.-L2.a))*(1.-L1.a);
+#endif
+ return c;}
+void main(){vec2 pp=(gl_FragCoord.xy/uRes*2.-1.)*uView;vec3 ro=uR*vec3(pp,3.),rd=uR*vec3(0.,0.,-1.);
+float t=1.2,md=9.;bool hit=false;
+for(int i=0;i<90;i++){float d=sd(ro+rd*t);md=min(md,d);if(d<.0005){hit=true;break;}t+=d*.8;if(t>5.)break;}
+float px=2.*uView/uRes.x;float cov=hit?1.:clamp(1.-md/(px*1.2),0.,1.);if(cov<=0.){gl_FragColor=post(vec4(0.),ro,rd,md,1e9);return;}
+vec3 q=ro+rd*t;vec2 e2=vec2(.0008,0.);
+vec3 no=normalize(vec3(sd(q+e2.xyy)-sd(q-e2.xyy),sd(q+e2.yxy)-sd(q-e2.yxy),sd(q+e2.yyx)-sd(q-e2.yyx)));
+float k;vec2 uv;vec3 tx,ty;face(q,k,uv,tx,ty);
+float bd=bdf(uv);float bev=1.-max(max(abs(no.x),abs(no.y)),abs(no.z));
+float e=.0035,iu=e/1.46;
+float h0=WEAR*hgt(q,uv,k)+SYMD*sym(uv,k);
+float hx=WEAR*hgt(q+tx*e,uv+vec2(iu,0.),k)+SYMD*sym(uv+vec2(iu,0.),k);
+float hy=WEAR*hgt(q+ty*e,uv+vec2(0.,iu),k)+SYMD*sym(uv+vec2(0.,iu),k);
+float fl=1.-.7*smoothstep(.1,.35,bev);
+vec3 nb=normalize(no-((hx-h0)*tx+(hy-h0)*ty)/e*fl);
+vec3 Lo=uR*normalize(vec3(-.5,.65,.7));gV=rd;gTX=tx;gTY=ty;gH=normalize(Lo-rd);
+M m=skin(q,nb,uv,k,bd,bev);
+vec2 tc=vec2((mod(k,3.)+uv.x)/3.,(floor(k/3.)+uv.y)/2.);
+float f=sym(uv,k),o=texture2D(uSym,tc).g*uFaces;
+vec3 N=normalize(nb*uR);vec3 V=vec3(0.,0.,1.),L=normalize(vec3(-.5,.65,.7)),L2=normalize(vec3(.8,-.2,.5)),H=normalize(L+V);
+float dif=max(dot(N,L),0.),dif2=max(dot(N,L2),0.)*.22;
+float sp=pow(max(dot(N,H),0.),m.pw)*m.spec;
+float fr=pow(1.-max(N.z,0.),3.);
+vec3 R=reflect(-V,N);
+float env=mix(.3,1.05,smoothstep(-.1,.45,R.y))+.55*smoothstep(.09,0.,abs(R.y-.16))+.25*smoothstep(.2,0.,abs(R.x+.55));
+vec3 diel=m.alb*(.28+.78*dif+dif2)+vec3(sp)+fr*.12*m.spec;
+vec3 met=m.alb*(.18+env*.92)+m.alb*sp*1.4+vec3(sp)*.25;
+vec3 body=diel;
+if(m.tr>0.){vec3 dir=refract(rd,nb,1./m.ior);if(dot(dir,dir)<.01)dir=reflect(rd,nb);
+ vec3 pos=q-no*.004,Tr=vec3(1.),acc=vec3(0.),tcol=vec3(0.);float wgt=1.;
+ float F0i=pow((m.ior-1.)/(m.ior+1.),2.);
+ for(int bnc=0;bnc<3;bnc++){
+  float Ln=0.;for(int j=0;j<36;j++){float d=-sdb(pos+dir*Ln);if(d<.0015)break;Ln+=max(d,.008);}
+  if(bnc==0){float ds=Ln/8.;for(int j=0;j<8;j++){vec4 inn=inner(pos+dir*(float(j)+.5)*ds);acc+=Tr*inn.rgb*inn.a*ds*.45;Tr*=exp(-(m.ab+inn.a)*ds);}}
+  else Tr*=exp(-m.ab*Ln);
+  vec3 pe=pos+dir*Ln;vec3 ne=normalize(vec3(sdb(pe+e2.xyy)-sdb(pe-e2.xyy),sdb(pe+e2.yxy)-sdb(pe-e2.yxy),sdb(pe+e2.yyx)-sdb(pe-e2.yyx)));
+  float cid=vor(pe*5.5).z;vec3 nf=normalize(ne+(h33(vec3(cid*91.,cid*37.,cid*13.))-.5)*m.facet);
+  if(m.cut>0.){float k2;vec2 u2;vec3 a2,b2;face(pe,k2,u2,a2,b2);float c0=cut(u2),cx=cut(u2+vec2(.003,0.)),cy=cut(u2+vec2(0.,.003));nf=normalize(ne-((cx-c0)*a2+(cy-c0)*b2)/.003*m.cut);}
+  vec3 eG=refract(dir,-nf,m.ior),eR=refract(dir,-nf,m.ior+m.disp),eB=refract(dir,-nf,m.ior-m.disp);
+  vec3 rf=reflect(dir,-nf);
+  float Fe=dot(eG,eG)<.01?1.:F0i+(1.-F0i)*pow(1.-abs(dot(dir,nf)),5.);
+  if(Fe<1.){if(dot(eR,eR)<.01)eR=rf;if(dot(eB,eB)<.01)eB=rf;
+   tcol+=wgt*(1.-Fe)*Tr*vec3(envc(normalize(eR*uR)).r,envc(normalize(eG*uR)).g,envc(normalize(eB*uR)).b);}
+  wgt*=Fe;dir=rf;pos=pe-ne*.006;
+  if(wgt<.03)break;}
+ tcol+=wgt*Tr*envc(normalize(dir*uR))*.6;
+ body=mix(diel,tcol+acc+vec3(sp),m.tr);}
+vec3 col=mix(body,met,m.metal)+m.emi;
+float F0=max(.04,pow((m.ior-1.)/(m.ior+1.),2.));float Fr=(F0+(1.-F0)*pow(1.-max(N.z,0.),5.))*m.cl;col=col*(1.-Fr)+envc(R)*Fr;
+vec3 ik=m.ink*(.36+.74*dif+dif2)+vec3(sp)*.45;
+ik=mix(ik,m.ink*(.2+env*.95)+vec3(sp)*1.1,m.inkMetal);
+ik=mix(ik,m.ink*1.12,m.inkGlow);
+col=mix(col,m.outl,o*m.outA);
+col+=m.ink*o*.45*m.inkGlow;
+col=mix(col,ik,f);
+col*=1.-.12*smoothstep(.05,.35,bev)*(1.-m.metal);
+gl_FragColor=post(vec4(clamp(col,0.,1.)*cov,cov),ro,rd,md,t);}`;
+
+  let gl=null,cv=null,vs=null,buf=null,blank=null;const progs={},atl={};
+  function init(){
+    cv=document.createElement('canvas');cv.width=cv.height=16;
+    gl=cv.getContext('webgl',{preserveDrawingBuffer:true,premultipliedAlpha:true,alpha:true,antialias:false});if(!gl)throw new Error('no webgl');
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+    XS.sh=sh;vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
+    buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    blank=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,blank);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+  }
+  function prog(s){
+    if(progs[s.id])return progs[s.id];if(!gl)init();
+    const pr=gl.createProgram();gl.attachShader(pr,vs);
+    gl.attachShader(pr,XS.sh(gl.FRAGMENT_SHADER,(s.shape==='chamfer'?'#define CHAMFER\n':'')+(s.halo?'#define HALO '+s.halo+'\n#define HALOK '+s.haloK+'\n':'')+(s.ring?'#define RING\n':'')+(s.bh?'#define BH\n':'')+HEAD+'#define SYMD '+s.symd.toFixed(4)+'\nfloat chip(vec3 q){'+(s.chip||'return 0.;')+'}\nfloat cut(vec2 uv){'+(s.cut||'return 0.;')+'}\nfloat hgt(vec3 p,vec2 uv,float k){'+(s.hgt||'return 0.;')+'}\nvec4 inner(vec3 p){'+(s.inner||'return vec4(0.);')+'}\nM skin(vec3 p,vec3 nrm,vec2 uv,float k,float bd,float bev){'+s.glsl+'}'+MAIN));
+    gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+    const U={a:gl.getAttribLocation(pr,'a')};['uRes','uR','uView','uT','uFaces','uSym'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+    return progs[s.id]={pr,U};
+  }
+  // symbols for a die's own faces: red = the glyph, green = the glyph grown outward (outline / glow)
+  function atlas(faces){
+    const key=JSON.stringify(faces);if(atl[key])return atl[key];if(!gl)init();
+    const S=192,W=S*3,H=S*2,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
+    const draw=(x,grow)=>faces.forEach((f,i)=>{const X=(i%3)*S,Y=Math.floor(i/3)*S,cx=X+S/2,cy=Y+S/2,F='Rubik, system-ui, sans-serif';
+      x.save();x.fillStyle=x.strokeStyle='#fff';x.lineJoin=x.lineCap='round';x.textAlign='center';x.textBaseline='middle';
+      const txt=(s,font,yy)=>{x.font=font;if(grow){x.lineWidth=grow*2;x.strokeText(s,cx,yy)}x.fillText(s,cx,yy)};
+      if(f.t==='num')txt(String(f.v),`800 ${S*.54}px ${F}`,cy+S*.03);
+      else if(f.t==='blank')txt('?',`800 ${S*.5}px ${F}`,cy+S*.03);
+      else if(f.t==='mult2'||f.t==='total2'){txt('×2',`800 ${S*.36}px ${F}`,cy-S*.06);txt(f.t==='mult2'?'NEXT':'TOTAL',`700 ${S*.12}px ${F}`,cy+S*.22)}
+      else{x.save();x.translate(cx-S*.2,cy-S*.29);x.scale(S*.4/24,S*.4/24);x.lineWidth=2.6+grow*2/(S*.4/24);x.stroke(new Path2D(iconPath(f.t)));x.restore();txt(ABN[f.t].toUpperCase(),`700 ${S*.12}px ${F}`,cy+S*.26)}
+      x.restore()});
+    const a=mk(),b=mk(),o=mk();draw(a.getContext('2d'),0);draw(b.getContext('2d'),S*.045);
+    const da=a.getContext('2d').getImageData(0,0,W,H).data,db=b.getContext('2d').getImageData(0,0,W,H).data,ox=o.getContext('2d'),od=ox.createImageData(W,H);
+    for(let i=0;i<da.length;i+=4){od.data[i]=da[i+3];od.data[i+1]=db[i+3];od.data[i+3]=255}ox.putImageData(od,0,0);
+    const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,o);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    return atl[key]=t;
+  }
+  // draw one die; R is the 3x3 view->object matrix as WebGL expects it
+  function draw(s,w,h,R,view,t,faces){
+    if(!gl)init();if(cv.width<w||cv.height<h){cv.width=Math.max(cv.width,w);cv.height=Math.max(cv.height,h)}
+    const {pr,U}=prog(s);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(U.a);gl.vertexAttribPointer(U.a,2,gl.FLOAT,false,0,0);
+    gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.uRes,w,h);gl.uniformMatrix3fv(U.uR,false,R);gl.uniform1f(U.uView,view);gl.uniform1f(U.uT,t);gl.uniform1f(U.uFaces,faces?1:0);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,faces?atlas(faces):blank);gl.uniform1i(U.uSym,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);return cv;
+  }
+  const SETS=[{id:'classes',name:'Classes',skins:CLASSES},{id:'gems',name:'Gemstones',skins:GEMS},{id:'cosmos',name:'Cosmos',skins:COSMOS}];
+  return {SETS,draw,cv:()=>cv};
+})();
+// register every set skin so dice, the editor and online play all accept it ('xwarrior', 'xruby', ...)
+XS.SETS.forEach(set=>set.skins.forEach(s=>{SKD['x'+s.id]={i:-1,n:s.cls,sub:s.name,t:s.tier,a:0,x:s,set:set.id}}));
+const XID=[1,0,0,0,1,0,0,0,1];
+const xq=[];let xBusy=false;
+function xQueue(k){if(xq.includes(k))return;xq.push(k);if(!xBusy){xBusy=true;setTimeout(xNext,0)}}
+function xNext(){
+  const k=xq.shift();if(!k){xBusy=false;return}
+  xGen(k);
+  document.querySelectorAll(`[data-xk="${k}"]`).forEach(el=>{const un=el.dataset.un==='1';el.removeAttribute('data-xk');el.classList.remove('xpend','ink-l');skCls(k,0,un).split(' ').forEach(c=>c&&el.classList.add(c))});
+  setTimeout(xNext,16);
+}
+// one face, seen straight on, becomes the flat texture used everywhere a die is drawn flat
+const XCV='rb-xsk-1-';
+function xGen(k){
+  const key=k+'-0',def=SKD[k];
+  try{const c0=localStorage.getItem(XCV+k);if(c0){const o=JSON.parse(c0);skStyle.textContent+=`.sk-${key}{--skin:url(${o.url})}`;skDone[key]=skDone[key+'-u']=o;return}}catch(e){}
+  try{
+    const sz=SKS1,c=XS.draw(def.x,sz,sz,new Float32Array(XID),.68,3,null);
+    const st=document.createElement('canvas');st.width=st.height=sz;const x=st.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,c.height-sz,sz,sz,0,0,sz,sz);
+    let fd=0,fl=0,cnt=0;const Ld=.0072,Ll=.92,a=Math.round(sz*.28),w=sz-2*a;const px=x.getImageData(a,a,w,w).data;
+    for(let i=0;i<px.length;i+=4*7){const L=.2126*lin(px[i])+.7152*lin(px[i+1])+.0722*lin(px[i+2]);cnt++;if((L+.05)/(Ld+.05)<3)fd++;if((Ll+.05)/(L+.05)<3)fl++}
+    const ink=fd<=fl?(fd/cnt>.15?'h':'d'):(fl/cnt>.15?'h':'l');
+    const url=st.toDataURL('image/jpeg',.9);skStyle.textContent+=`.sk-${key}{--skin:url(${url})}`;
+    skDone[key]=skDone[key+'-u']={ink,url};try{localStorage.setItem(XCV+k,JSON.stringify({ink,url}))}catch(e){}
+  }catch(e){console.warn('skin',k,e);skDone[key]=skDone[key+'-u']=null}
+}
 
 
 /* ---------- live lighting for 3D dice: one light, each face shaded by where it points ---------- */
@@ -750,7 +1434,7 @@ function lightFace(el){
 function dieHTML(f,sk,d3){
   if(sk&&sk.k&&sk.k!=='classic'){
     const t=f.t,inner=t==='blank'?'<b>?</b>':t==='num'?`<b>${f.v}</b>`:t==='mult2'?'<b>×2</b><i>next</i>':t==='total2'?'<b>×2</b><i>total</i>':`${icon(t)}<i>${ABN[t]}</i>`;
-    return `<span class="die ${skCls(sk.k,sk.v,d3)}">${inner}</span>`;
+    const c=skCls(sk.k,sk.v,d3);return `<span class="die ${c}"${c.includes('xpend')?` data-xk="${sk.k}" data-un="${d3?1:0}"`:''}>${inner}</span>`;
   }
   const inner=f.t==='blank'?'<b>?</b>':f.t==='num'?`<b>${f.v}</b>`:f.t==='mult2'?'<b>×2</b><i>next</i>':f.t==='total2'?'<b>×2</b><i>total</i>':`<b class="w">${ABN[f.t]}</b>`;
   return `<span class="die f-${f.t}${d3?' l3 g-classic':''}">${inner}</span>`;
@@ -912,7 +1596,7 @@ function editHTML(){
   <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
   <p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
   <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${palList().map((x,i)=>{if(!ES.solo)return `<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`;const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok?'':'disabled'} aria-label="Set to ${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}<span class="cnt">${k?Math.max(0,av)+' left':'free'}</span></button>`}).join('')}</div>${ES.solo?`<p class="estat" style="text-align:center">${fname(f)}: ${ptxt(f)}</p>`:''}
-  <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${ES.single?[{id:'classic',n:'Classic',t:'Common'}].concat(SKV.filter(x=>SO.owned[x.id])).map(x=>{const on=(ES.skins[0]||'classic')===x.id;return `<button class="skb ${on?'on':''}" data-eskin="${x.id}" aria-pressed="${on}">${dieHTML({t:'num',v:6},x.id==='classic'?null:{k:x.k,v:x.v})}${x.n}<span class="tier t-${x.t}">${x.id==='classic'?'Free':CW[x.v]}</span></button>`}).join(''):SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div>${ES.single?'<p class="estat" style="text-align:center;margin:0">Buy more skins in the Shop.</p>':''}${ES.single?'':'<p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>'}
+  <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${ES.single?[{id:'classic',n:'Classic',t:'Common'}].concat(SKALL.filter(x=>SO.owned[x.id])).map(x=>{const on=(ES.skins[0]||'classic')===x.id;return `<button class="skb ${on?'on':''}" data-eskin="${x.id}" aria-pressed="${on}">${dieHTML({t:'num',v:6},x.id==='classic'?null:{k:x.k,v:x.v})}${x.n}<span class="tier t-${x.t}">${x.id==='classic'?'Free':x.col||x.t}</span></button>`}).join(''):SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div>${ES.single?'<p class="estat" style="text-align:center;margin:0">Buy more skins in the Shop.</p>':''}${ES.single?'':'<p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>'}
   <div class="mbtns"><button class="mbtn" data-eact="fold">${ES.folded?'Unfold to edit':'Fold into a cube'}</button>${ES.solo?'':`<button class="mbtn" data-eact="rand">Randomize this die</button><button class="mbtn" data-eact="del" ${E.length<=3?'disabled':''}>Remove this die</button>`}</div>
   <p class="estat" style="text-align:center">${stat(die).replace('<br>',' · ')}</p>${footHTML()}`;
 }
@@ -1012,7 +1696,10 @@ function drawDie(cv,die,sk,rot){
   // object->view in GL axes is F·A·F; the shader wants view->object, its transpose; WebGL takes columns
   const R=[0,1,2].map(i=>[0,1,2].map(j=>F[i]*A[i][j]*F[j]));const Rt=[0,1,2].map(i=>[0,1,2].map(j=>R[j][i]));
   gl.uniformMatrix3fv(U.uR,false,new Float32Array([Rt[0][0],Rt[1][0],Rt[2][0],Rt[0][1],Rt[1][1],Rt[2][1],Rt[0][2],Rt[1][2],Rt[2][2]]));
-  const edge=+cv.dataset.edge||76;gl.uniform2f(U.uRes,w,hgt);gl.uniform1f(U.uView,(cv.clientWidth/2)/edge*1.46);
+  const edge=+cv.dataset.edge||76;
+  if(sk&&SKD[sk.k]&&SKD[sk.k].x){const xc=XS.draw(SKD[sk.k].x,w,hgt,new Float32Array([Rt[0][0],Rt[1][0],Rt[2][0],Rt[0][1],Rt[1][1],Rt[2][1],Rt[0][2],Rt[1][2],Rt[2][2]]),(cv.clientWidth/2)/edge*1.46,performance.now()/1000,six(die));
+    const x=cv.getContext('2d');x.clearRect(0,0,w,hgt);x.drawImage(xc,0,xc.height-hgt,w,hgt,0,0,w,hgt);return}
+  gl.uniform2f(U.uRes,w,hgt);gl.uniform1f(U.uView,(cv.clientWidth/2)/edge*1.46);
   const g=GLOSS[sk?sk.k:'classic']||GLOSS.classic;gl.uniform1f(U.uPow,g[0]*1.6);gl.uniform1f(U.uSpec,g[1]*.9);gl.uniform1f(U.uMetal,sk&&sk.k==='metal'?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,dieTex(die,sk));gl.uniform1i(U.uTex,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
@@ -1234,7 +1921,14 @@ const DUSTV={C:5,R:20,E:60},CRAFT={C:30,R:120,E:360};
 const PACKS={bronze:{n:'Bronze',p:150,o:{C:80,R:17,E:3}},silver:{n:'Silver',p:450,o:{C:55,R:35,E:10}},gold:{n:'Gold',p:1200,o:{C:25,R:50,E:25}}};
 const PITY=10,DAILY=60,SKPRICE={Common:300,Rare:900,Epic:2000,Legendary:4000};
 const CW=['Teal','Rose','Violet'];
-const SKV=SKINS.filter(s=>s[0]!=='classic').flatMap(([k,n,t])=>[0,1,2].map(v=>({id:k+'-'+v,k,v,n,t,price:SKPRICE[t]})));
+const SKCOL={swirl:[['Teal and coral','#1f8a93'],['Crimson and cobalt','#b3243a'],['Violet and mint','#7a4bb0']],metal:[['Gold','#e0b04a'],['Silver','#c9ccd4'],['Copper','#d27a52']],galaxy:[['Indigo','#3b3fb8'],['Teal','#1fa59a'],['Magenta','#c0397a']],gem:[['Amethyst','#8a5cc4'],['Rose quartz','#e39ab0'],['Jade','#2f9e6e']],ember:[['Fire','#ff7a1a'],['Ice','#3d8bff'],['Toxic','#6bd12a']]};
+const SKV=SKINS.filter(s=>s[0]!=='classic').flatMap(([k,n,t])=>[0,1,2].map(v=>({id:k+'-'+v,k,v,n,t,price:SKPRICE[t],col:SKCOL[k][v][0],sw:SKCOL[k][v][1],set:'starter'})));
+const XV=XS.SETS.flatMap(set=>set.skins.map(s=>({id:'x'+s.id,k:'x'+s.id,v:0,n:s.cls,sub:s.name,t:s.tier,price:SKPRICE[s.tier],set:set.id})));
+const SKALL=SKV.concat(XV),SKBY=Object.fromEntries(SKALL.map(s=>[s.id,s]));
+const SETBLURB={starter:'Resin, metal and glitter. Each skin comes in three colors.',classes:'Ten fantasy class dice with carved relief and a little battle wear.',gems:'Polished stones you can see into.',cosmos:'Planets, a star, a black hole and a meteorite.'};
+// the shop sells items; an item with several colors is one card, and its colors are picked on the item page
+const SHOP=[{id:'starter',name:'Starter set',items:SKINS.filter(s=>s[0]!=='classic').map(([k,n,t])=>({key:k,n,t,vars:SKV.filter(x=>x.k===k)}))}]
+  .concat(XS.SETS.map(set=>({id:set.id,name:set.name+' set',items:set.skins.map(s=>({key:'x'+s.id,n:s.cls,sub:s.name,t:s.tier,vars:[SKBY['x'+s.id]]}))})));
 const PTXT={num:'Adds its value, times a pending ×2.',mult2:'Your next number counts double. Does not stack.',total2:'Doubles your running total.',
  lock:'Cancels the opponent\'s face in the same slot.',steal:'Takes the opponent\'s face in the same slot and plays it for you.',shield:'This slot and your next one can\'t be hit by Lock, Steal or Snuff.',
  snuff:'Cancels the opponent\'s multiplier in the same slot and clears their pending ×2.',reverse:'Flips the order of the opponent\'s remaining slots.',swap:'Trades the opponent\'s next two faces.',
@@ -1356,7 +2050,9 @@ function shopView(){
     return seg+`<div class="pity"><span><b>Epic guarantee</b> · ${left<=1?'next pack':`within ${left} packs`}</span><div class="bar"><b style="width:${SO.pity/PITY*100}%"></b></div></div>
     <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pk p-${k}"><div><h3>${p.n} pack</h3><p><span class="t-Common">${p.o.C}%</span> · <span class="t-Rare">${p.o.R}%</span> · <span class="t-Epic">${p.o.E}%</span> per face</p></div><button class="btn you" data-act="p-pack" data-k="${k}" ${SO.points>=p.p?'':'disabled'}>${p.p.toLocaleString()}</button></div>`).join('')}</div>
     <p class="hint">Each pack shows 3 faces. Keep 1; the others become dust.</p>`}
-  if(sub==='skins')return seg+`<div class="skgrid">${SKV.map(s=>{const own=!!SO.owned[s.id];return `<div class="skc">${dieHTML({t:'num',v:6},{k:s.k,v:s.v})}<b>${s.n}</b><span class="tier t-${s.t}">${CW[s.v]} · ${s.t}</span>${own?'<span class="owned">Owned</span>':`<button class="mbtn" data-act="p-skin" data-k="${s.id}" ${SO.points>=s.price?'':'disabled'}>${s.price.toLocaleString()}</button>`}</div>`}).join('')}</div><p class="hint">Put skins on dice in the Loadout tab. Skins are cosmetic.</p>`;
+  if(sub==='skins')return seg+`<div class="skgrid sets">${SHOP.map(set=>{const all=set.items.flatMap(it=>it.vars),own=all.filter(v=>SO.owned[v.id]).length;
+    return `<section class="skset" aria-label="${set.name}"><div class="skhead"><h3>${set.name}</h3><span>${own} of ${all.length} owned</span></div><p class="skblurb">${SETBLURB[set.id]}</p><div class="skitems">${set.items.map(it=>{const o=it.vars.filter(v=>SO.owned[v.id]),show=o[0]||it.vars[0],done=o.length===it.vars.length;
+      return `<button class="skc" data-act="p-skitem" data-k="${it.key}" aria-label="${it.n}, ${it.t}${it.vars.length>1?', '+it.vars.length+' colors':''}${done?', owned':''}">${dieHTML({t:'num',v:6},{k:show.k,v:show.v})}<b>${it.n}</b><span class="tier t-${it.t}">${it.t}</span>${it.vars.length>1?`<span class="sw">${it.vars.map(v=>`<i style="background:${v.sw}" class="${SO.owned[v.id]?'own':''}"></i>`).join('')}</span>`:''}<span class="${done?'owned':o.length?'part':'pr'}">${done?'Owned':o.length?`${o.length} of ${it.vars.length} owned`:it.vars[0].price.toLocaleString()}</span></button>`}).join('')}</div></section>`}).join('')}<p class="hint">Tap a skin to see it in 3D and pick a color. Put skins on dice in the Loadout tab. Skins are cosmetic.</p></div>`;
   return seg+`<div class="clist">${FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,sp=spare(k);
     return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)} <span class="tier t-${RNAME[r]}">${RNAME[r]}</span></b><span class="cown">Own ${own} · spare ${sp}</span></div><div class="cbtns"><button class="mbtn" data-act="p-craft" data-k="${k}" ${SO.dust>=CRAFT[r]?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="p-break" data-k="${k}" ${sp>0?'':'disabled'}>+${DUSTV[r]} dust</button></div></div>`}).join('')}</div>`;
 }
@@ -1424,6 +2120,32 @@ function presetClick(a,t){
   else if(a==='p-ren'){openRename(p);return}
   if(PREP)renderPrep();else renderApp();
 }
+/* ---------- shop item page: a big turning preview, the colors, and buy ---------- */
+let SKI=null,itemRAF=0;
+const PREVF=[{t:'num',v:6},{t:'shield'},{t:'lock'},{t:'steal'},{t:'mult2'},{t:'num',v:3}];
+function itemOf(key){for(const set of SHOP)for(const it of set.items)if(it.key===key)return {it,set};return null}
+function openItem(key,i){const r=itemOf(key);if(!r)return;if(i==null){const o=r.it.vars.findIndex(x=>!SO.owned[x.id]);i=o<0?0:o}
+  SKI={key,i,rot:{x:-22,y:32},drag:null};renderItem();startItemLoop()}
+function renderItem(){
+  const {it,set}=itemOf(SKI.key),c=it.vars[SKI.i],own=!!SO.owned[c.id],short=c.price-SO.points;
+  openModal(`<div class="item"><p class="iset">${set.name}</p><div class="istage"><canvas id="itemcv" aria-label="${it.n} die. Drag to turn it." role="img"></canvas><div class="ifall" hidden>${dieHTML({t:'num',v:6},{k:c.k,v:c.v})}</div></div>
+  <h2>${it.n}</h2>${it.sub?`<p class="isub">${it.sub}</p>`:''}<span class="tier t-${it.t}">${it.t}</span>
+  ${it.vars.length>1?`<p class="icol">Color: <b>${c.col}</b></p><div class="iswatches" role="radiogroup" aria-label="Color">${it.vars.map((x,i)=>`<button class="isw ${i===SKI.i?'on':''}" role="radio" aria-checked="${i===SKI.i}" data-act="p-skcol" data-k="${i}" aria-label="${x.col}${SO.owned[x.id]?', owned':''}" title="${x.col}"><i style="background:${x.sw}"></i>${SO.owned[x.id]?'<span class="ck" aria-hidden="true">✓</span>':''}</button>`).join('')}</div>`:''}
+  <div class="ibuy">${own?`<p class="owned" tabindex="-1">You own this${it.vars.length>1?' color':''}. Put it on a die in the Loadout tab.</p>`:`<button class="btn you" data-act="p-skbuy" ${short>0?'disabled':''}>Buy for ${c.price.toLocaleString()} points</button>${short>0?`<p class="hint">You need ${short.toLocaleString()} more points.</p>`:''}`}</div>
+  <div class="mbtns"><button class="btn ghost" data-act="p-skclose">Back to shop</button></div></div>`);
+  if(NOGL){$('#itemcv').hidden=true;card.querySelector('.ifall').hidden=false}
+}
+function startItemLoop(){
+  if(itemRAF||NOGL)return;
+  const tick=()=>{itemRAF=0;const cv=document.getElementById('itemcv');if(!SKI||modal.hidden||!cv)return;
+    try{if(!dgl)dInit();if(!SKI.drag&&!calm)turnBy(SKI.rot,0,.3);cv.dataset.edge=cv.clientWidth*.5;const c=itemOf(SKI.key).it.vars[SKI.i];drawDie(cv,PREVF,{k:c.k,v:c.v},SKI.rot)}
+    catch(e){console.warn('item preview',e);cv.hidden=true;card.querySelector('.ifall').hidden=false;return}
+    itemRAF=requestAnimationFrame(tick)};
+  itemRAF=requestAnimationFrame(tick);
+}
+document.addEventListener('pointerdown',e=>{if(!SKI||e.target.id!=='itemcv')return;SKI.drag={x:e.clientX,y:e.clientY};e.target.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!SKI||!SKI.drag)return;turnBy(SKI.rot,-(e.clientY-SKI.drag.y)*.7,(e.clientX-SKI.drag.x)*.7);SKI.drag={x:e.clientX,y:e.clientY}});
+const itemUp=()=>{if(SKI)SKI.drag=null};document.addEventListener('pointerup',itemUp);document.addEventListener('pointercancel',itemUp);
 function openRename(p){
   const back=PREP?'prep':'load';
   openModal(`<h2>Rename preset</h2><form class="form" onsubmit="return false"><label>Name<input id="ren" maxlength="18" value="${esc(p.name)}"></label></form><div class="mbtns"><button class="btn you" data-act="p-rensave" data-k="${p.id}">Save</button><button class="btn ghost" data-act="p-rencancel">Cancel</button></div>`);
@@ -1536,7 +2258,10 @@ function appClick(t){
   else if(a==='p-pack')openPack(t.dataset.k);
   else if(a==='p-again'){if(PR.pack)openPack(PR.pack.k)}
   else if(a==='p-keep')keepFace(+t.dataset.i);
-  else if(a==='p-skin'){const s=SKV.find(x=>x.id===t.dataset.k);if(s&&SO.points>=s.price&&!SO.owned[s.id]){SO.points-=s.price;SO.owned[s.id]=1;saveSO();renderApp()}}
+  else if(a==='p-skitem')openItem(t.dataset.k);
+  else if(a==='p-skcol'){SKI.i=+t.dataset.k;renderItem();const b=card.querySelector('.isw.on');if(b)b.focus()}
+  else if(a==='p-skbuy'){const c=itemOf(SKI.key).it.vars[SKI.i];if(c&&SO.points>=c.price&&!SO.owned[c.id]){SO.points-=c.price;SO.owned[c.id]=1;saveSO();renderApp();renderItem();const b=card.querySelector('.owned');if(b)b.focus()}}
+  else if(a==='p-skclose'){SKI=null;closeModal();renderApp()}
   else if(a==='p-craft'){const k=t.dataset.k,c=CRAFT[RAR[k]];if(SO.dust>=c){SO.dust-=c;SO.inv[k]=(SO.inv[k]||0)+1;saveSO();renderApp()}}
   else if(a==='p-break'){const k=t.dataset.k;if(spare(k)>0){SO.inv[k]--;SO.dust+=DUSTV[RAR[k]];saveSO();renderApp()}}
   else if(a==='p-boss')openPrep('boss',t.dataset.k);
