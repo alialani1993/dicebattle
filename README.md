@@ -1,6 +1,6 @@
 # Roll Battles: Escape from Hell
 
-A dark-fantasy bone-casting prototype. You are trapped in Hell and climb out through seven rings, one for each deadly sin: cast bones for souls, build your bones from the faces you collect, beat each ring's three foes, then the sin itself. In battles, both sides cast in public, take turns placing bones into a five-slot lane, and resolve the lanes slot by slot. Play against the CPU or a friend online.
+A dark-fantasy bone-casting prototype. You are trapped in Hell and climb out through seven rings, one for each deadly sin: cast bones for souls, build your bones from the faces you collect, beat each ring's three foes, then the sin itself. Lose once and the climb starts over at Ring I, but you keep souls and ash for how far you got. In battles, both sides cast in public, take turns placing bones into a five-slot lane, and resolve the lanes slot by slot. Play against the CPU or a friend online.
 
 The game is laid out like a phone app, with five tabs:
 
