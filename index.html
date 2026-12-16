@@ -108,7 +108,8 @@ body[data-app=match] .tabbar{display:none}
 .dcardm{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s}
 .dcardm .hring{position:absolute;inset:-2px;border-radius:12px;border:3px solid var(--gold);opacity:0;pointer-events:none;clip-path:inset(0 100% 0 0)}
 .dcardm.holding{transform:scale(.95);transition:transform .5s}.dcardm.holding .hring{opacity:1;clip-path:inset(0 0 0 0);transition:clip-path .5s linear}
-.dcardm .dtag i{flex:none}.dcardm .pbadge{position:absolute;top:-9px;right:-9px;width:26px;height:26px;border-radius:50%;background:var(--you);color:#0d2a27;box-shadow:0 0 0 3px var(--bg);display:grid;place-items:center;z-index:2}.dcardm .pbadge svg{width:15px;height:15px}
+.dcardm .dtag i{flex:none}.dcardm.newd small{display:block;font-size:12px;color:var(--mute)}.dcardm.newd[aria-disabled="true"]{opacity:.55}
+.dcardm .pbadge{position:absolute;top:-9px;right:-9px;width:26px;height:26px;border-radius:50%;background:var(--you);color:#0d2a27;box-shadow:0 0 0 3px var(--bg);display:grid;place-items:center;z-index:2}.dcardm .pbadge svg{width:15px;height:15px}
 .dcardm .dn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
 .dnamef{display:flex;align-items:center;gap:8px;flex:1}.dnamef span{font-weight:600;color:var(--mute)}.dnamef input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:700 18px Spectral,Georgia,serif}
 .dcardm .dtag{display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px}.dcardm .dtag i{display:grid;width:16px;height:16px}.dcardm .dtag svg{width:16px;height:16px}.dchk{color:var(--you)}
@@ -138,7 +139,7 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 .pfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .pface{display:grid;justify-items:center;gap:3px;align-content:start;background:rgba(0,0,0,.25);border:2px solid var(--line);border-radius:14px;padding:10px 6px;color:var(--ink);cursor:pointer;animation:deal .45s both var(--d);font:inherit;text-align:center}
 .pface .die{width:56px}.pface .die b{font-size:24px}
-.pface.r-R{border-color:#7fbfff}.pface.r-E{border-color:#d0a6ff;box-shadow:0 0 18px rgba(208,166,255,.35)}
+.pface.r-R{border-color:#7fbfff}.pface.r-E{border-color:#d0a6ff;box-shadow:0 0 18px rgba(208,166,255,.35)}.pface.r-U{border-color:#8fd18a}.pface.r-I{border-color:#ff7a3c;box-shadow:0 0 24px rgba(255,90,30,.55)}
 .pface.won{border-color:var(--you);background:rgba(53,208,192,.14)}.pface.gone{opacity:.45}
 .pface .cdesc{font-size:12px;color:var(--mute);line-height:1.3}.pdust{color:#d0a6ff;font-weight:700;font-size:13px}.cown{font-size:12px;color:var(--mute)}
 @keyframes deal{from{opacity:0;transform:translateY(14px) rotateY(80deg)}to{opacity:1;transform:none}}
@@ -221,7 +222,7 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 .die.l3{overflow:hidden}
 .die.l3::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:radial-gradient(circle at var(--hx,35%) var(--hy,30%),rgba(255,255,255,var(--hs,0)) 0,rgba(255,255,255,0) var(--hr,26%)),linear-gradient(rgba(0,0,0,var(--dk,0)),rgba(0,0,0,var(--dk,0)))}
 .die.g-metal::after{background:linear-gradient(180deg,rgba(255,255,255,0) calc(var(--mb,50%) - 16%),rgba(255,255,255,var(--ms,.45)) var(--mb,50%),rgba(255,255,255,0) calc(var(--mb,50%) + 22%)),radial-gradient(circle at var(--hx,35%) var(--hy,30%),rgba(255,255,255,var(--hs,0)) 0,rgba(255,255,255,0) var(--hr,26%)),linear-gradient(rgba(0,0,0,var(--dk,0)),rgba(0,0,0,var(--dk,0)))}
-.tier{font-weight:600;font-size:13px}.t-Common{color:#c9b8ab}.t-Rare{color:#7fbfff}.t-Epic{color:#d0a6ff}.t-Legendary{color:#ffb35c}
+.tier{font-weight:600;font-size:13px}.t-Common{color:#cdbf9f}.t-Rare{color:#7fbfff}.t-Epic{color:#d0a6ff}.t-Uncommon{color:#8fd18a}.t-Infernal{color:#ff7a3c;text-shadow:0 0 8px rgba(255,90,30,.55)}
 .tdie:not([disabled]){touch-action:none}
 .tdie.dragging{opacity:.3}
 .slot.hot{border-style:solid;border-color:var(--you);background:rgba(53,208,192,.25)}
@@ -702,7 +703,7 @@ function endMatch(w,why){
 
 /* ---------- dice skins: shaders modeled on real resin, metal and gemstone dice ---------- */
 // [id, name, tier, animated on hover]
-const SKINS=[['classic','Classic','Common',0],['swirl','Swirl resin','Common',0],['metal','Forged metal','Rare',0],['galaxy','Galaxy glitter','Epic',1],['gem','Gemstone','Epic',1],['ember','Ember core','Legendary',1]];
+const SKINS=[['classic','Classic','Common',0],['swirl','Swirl resin','Common',0],['metal','Forged metal','Rare',0],['galaxy','Galaxy glitter','Epic',1],['gem','Gemstone','Epic',1],['ember','Ember core','Infernal',1]];
 const SKD=Object.fromEntries(SKINS.map(([k,n,t,a],i)=>[k,{i,n,t,a}]));
 const LEG={resin:'swirl',molten:'ember',holo:'gem',nebula:'galaxy'};
 const SKF=32,SKA=128,SKS1=192,SKFALL={swirl:'h',metal:'d',gem:'l',galaxy:'l',ember:'l'};
@@ -875,7 +876,7 @@ const CLASSES=[
   m.alb=col;m.spec=mix(.4,.12,band);m.pw=mix(30.,12.,band);
   m.emi=vec3(.85,1.,.35)*max(ff,0.)*1.5;
   m.ink=vec3(1.,.86,.52);m.inkMetal=.5;m.outl=vec3(.03,.02,.01);m.outA=.7;return m;`},
- {id:'wizard',cls:'Wizard',name:'Arcane sapphire',tier:'Legendary',anim:1,symd:-.005,
+ {id:'wizard',cls:'Wizard',name:'Arcane sapphire',tier:'Infernal',anim:1,symd:-.005,
   d:'Deep blue nebula with twinkling stars and a rune circle cut into every face, glowing from inside the grooves. The faces are carved in and glow cyan.',
   chip:`return 0.;`,
   hgt:`float cr=length(uv-.5);float ring=smoothstep(.012,0.,abs(cr-.43))+smoothstep(.008,0.,abs(cr-.468));
@@ -913,7 +914,7 @@ const CLASSES=[
   m.emi=vec3(.3,1.,.35)*(crack*.95+halo*.22)*pulse;
   m.spec=mix(.3,.08,ch);m.pw=20.;
   m.ink=vec3(.17,.1,.07);return m;`},
- {id:'cleric',cls:'Cleric',name:'Rose window',tier:'Legendary',anim:1,symd:.004,
+ {id:'cleric',cls:'Cleric',name:'Rose window',tier:'Infernal',anim:1,symd:.004,
   d:'A backlit rose window on every face, made of rippled cathedral glass with a few bubbles, held in raised lead lines. Light swells slowly outward. The faces are raised white glass outlined in lead.',
   chip:`return 0.;`,
   hgt:`vec2 d=uv-.5;float r=length(d);float ang=atan(d.y,d.x)/6.2832;
@@ -1030,7 +1031,7 @@ const GEMS=[
   inner:`float b=fract(dot(p,vec3(.35,1.,.2))*2.6+abs(p.x)*1.2+fbm(p*2.)*.4);float band=smoothstep(.35,.5,b)*smoothstep(.95,.8,b);return vec4(vec3(.4,.1,.7),band*4.5);`,
   glsl:`M m=mk();m.tr=1.;m.ab=vec3(.35,1.1,.25);m.ior=1.54;m.facet=.7;m.cl=1.;m.spec=1.;m.pw=200.;m.alb=vec3(.3,.1,.45);
   m.ink=vec3(.9,.9,.96);m.inkMetal=1.;m.outl=vec3(.12,.02,.2);m.outA=1.;return m;`},
- {id:'diamond',cls:'Diamond',name:'Cubic cut',tier:'Legendary',fx:1,symd:-.004,shape:'chamfer',
+ {id:'diamond',cls:'Diamond',name:'Cubic cut',tier:'Infernal',fx:1,symd:-.004,shape:'chamfer',
   d:'A water-clear diamond cut as a cube with bevelled edges. The bevels are cut into rows of small V-shaped facets, and the inner back faces carry a full brilliant pattern, so looking through the flat table you see a kaleidoscope of facets throwing rainbow fire. The faces are carved in and filled with platinum outlined in black.',
   cut:`vec2 c=uv-.5;float h=0.;
   for(int j=0;j<8;j++){float a=(float(j)+.5)*.7854;h=min(h,.0704-.32*dot(vec2(cos(a),sin(a)),c));}
@@ -1042,7 +1043,7 @@ const GEMS=[
   return -w*(saw*.12+rung*.05);`,
   glsl:`M m=mk();m.tr=1.;m.ab=vec3(.03,.03,.02);m.ior=2.42;m.disp=.14;m.cut=.8;m.cl=1.;m.spec=1.;m.pw=300.;m.alb=vec3(.8);
   m.ink=vec3(.88,.9,.95);m.inkMetal=1.;m.outl=vec3(.02);m.outA=1.;return m;`},
- {id:'opal',cls:'Opal',name:'Harlequin opal',tier:'Legendary',fx:1,symd:-.004,
+ {id:'opal',cls:'Opal',name:'Harlequin opal',tier:'Infernal',fx:1,symd:-.004,
   d:'Milky white precious opal full of patches of colour (play of colour) that switch on and change hue as the angle changes. The faces are carved in and filled with deep navy outlined in white.',
   glsl:`M m=mk();
   vec3 base=mix(vec3(.8,.86,.92),vec3(.96,.96,.98),fbm(p*4.));
@@ -1087,7 +1088,7 @@ const GEMS=[
   m.ink=vec3(1.,.95,.84);m.outl=vec3(.12,.05,0.);m.outA=1.;return m;`}
 ];
 const COSMOS=[
- {id:'sun',cls:'Sun',name:'Molten core',tier:'Legendary',anim:1,symd:-.004,halo:'vec3(1.,.5,.12)',haloK:'7.',
+ {id:'sun',cls:'Sun',name:'Molten core',tier:'Infernal',anim:1,symd:-.004,halo:'vec3(1.,.5,.12)',haloK:'7.',
   d:'Swirling molten plasma that folds and flows across the die, with bright filaments, darker cooling crust and a corona glowing around the outline. The faces are carved in and filled with dark umber outlined in white-hot light.',
   glsl:`M m=mk();vec3 d=normalize(p);float t=uT*.07;vec3 q=d*1.8;
   vec3 w1=vec3(fbm(q+vec3(t,0.,0.)),fbm(q+vec3(5.2,1.3,t)),fbm(q+vec3(2.,t,7.)));
@@ -1153,7 +1154,7 @@ const COSMOS=[
   c=mix(c,rs,smoothstep(1.05,.8,ov));
   m.alb=c;m.spec=.2;m.pw=16.;
   m.ink=vec3(.2,.09,.03);m.outl=vec3(1.,.95,.85);m.outA=.85;return m;`},
- {id:'saturn',cls:'Saturn',name:'Ring of stones',tier:'Legendary',anim:1,symd:-.004,ring:1,
+ {id:'saturn',cls:'Saturn',name:'Ring of stones',tier:'Infernal',anim:1,symd:-.004,ring:1,
   d:'Soft butterscotch bands, a shimmering aurora around the north pole, and a ring made of hundreds of tumbling rocks and ice chunks orbiting the die, over a fine dust disk with the Cassini gap. The rocks pass behind and in front of the die. The faces are carved in and filled with dark brown outlined in cream.',
   glsl:`M m=mk();vec3 d=normalize(p);float y=d.y*9.+fbm(d*5.+vec3(uT*.02))*.5;
   vec3 c=mix(vec3(.76,.62,.38),vec3(.96,.88,.66),.5+.5*sin(y));c*=.9+.14*fbm(vec3(d.x*4.,d.y*30.,d.z*4.));
@@ -1185,7 +1186,7 @@ const COSMOS=[
   c=mix(c,vec3(.97,.96,.95),ht);float gl=ht*step(.985,h31(floor(p*130.)));
   m.alb=c;m.spec=mix(.12,1.,ht);m.pw=mix(14.,160.,ht);m.emi=vec3(.8,.9,1.)*gl;
   m.ink=vec3(.16,.08,.05);m.outl=vec3(.97,.95,.92);m.outA=.7;return m;`},
- {id:'blackhole',cls:'Black hole',name:'Event horizon',tier:'Legendary',anim:1,symd:-.004,bh:1,
+ {id:'blackhole',cls:'Black hole',name:'Event horizon',tier:'Infernal',anim:1,symd:-.004,bh:1,
   d:'A black hole sealed inside a smoked-glass die. Light really bends around it: the violet disk wraps over the top and under the bottom of the black sphere, so you see its far side lensed around the shadow from every angle, with a thin photon ring hugging the edge and the side spinning toward you burning brighter. The faces are carved in and glow pale lilac.',
   glsl:`M m=mk();vec3 dr=refract(gV,nrm,1./1.05);if(dot(dr,dr)<.01)dr=gV;float a;
   vec3 bc=bhTrace(p,dr,a);
@@ -1582,7 +1583,7 @@ function openSettings(){
     if(t==='sel')return `<label>${l}<select id="s-${k}">${a.map(([v,n])=>`<option value="${v}" ${String(S[k])===String(v)?'selected':''}>${n}</option>`).join('')}</select></label>`;
     return `<label>${l}<input type="number" id="s-${k}" min="${a}" max="${b}" value="${S[k]}" inputmode="numeric"></label>`;
   }).join('');
-  openModal(`<h2>Settings</h2><p>Saving starts a new match.</p><form class="form" id="sform">${f}</form><div class="mbtns"><button class="btn you" data-act="save">Save and start</button><button class="btn ghost" data-act="defaults">Reset to defaults</button><button class="btn ghost" data-act="close">Cancel</button></div>`);
+  openModal(`<h2>Settings</h2><p>Saving starts a new match.</p><form class="form" id="sform">${f}</form><div class="mbtns"><button class="btn you" data-act="save">Save and start</button><button class="btn ghost" data-act="defaults">Reset to defaults</button><button class="btn ghost" data-act="wipe">Start over…</button><button class="btn ghost" data-act="close">Cancel</button></div>`);
 }
 function saveSettings(){
   for(const x of FIELDS){if(x.length===1)continue;const [k,,t,a,b]=x,el=$('#s-'+k);
@@ -2006,11 +2007,14 @@ function openLobby(code){
 const fkey=f=>f.t==='num'?'n'+f.v:f.t;
 const fromKey=k=>k[0]==='n'&&k.length===2?{t:'num',v:+k[1]}:{t:k};
 const FKEYS=['n1','n2','n3','n4','n5','n6','mult2','total2','lock','steal','shield','snuff','reverse','swap','anchor','reroll'];
-const RAR={n1:'C',n2:'C',n3:'C',n4:'C',n5:'C',n6:'C',mult2:'R',lock:'R',shield:'R',snuff:'R',reroll:'R',total2:'E',steal:'E',reverse:'E',swap:'E',anchor:'E'};
-const RNAME={C:'Common',R:'Rare',E:'Epic'};
-const DUSTV={C:5,R:20,E:60},CRAFT={C:30,R:120,E:360};
-const PACKS={bronze:{n:'Bronze',p:150,o:{C:80,R:17,E:3}},silver:{n:'Silver',p:450,o:{C:55,R:35,E:10}},gold:{n:'Gold',p:1200,o:{C:25,R:50,E:25}}};
-const PITY=10,DAILY=60,SKPRICE={Common:300,Rare:900,Epic:2000,Legendary:4000};
+// face rarity: C Common, U Uncommon, R Rare, E Epic, I Infernal
+const RAR={n1:'C',n2:'C',n3:'U',n4:'U',n5:'R',lock:'R',shield:'R',reroll:'R',snuff:'R',n6:'E',mult2:'E',steal:'E',reverse:'E',swap:'E',anchor:'E',total2:'I'};
+const TIERS=['C','U','R','E','I'],RNAME={C:'Common',U:'Uncommon',R:'Rare',E:'Epic',I:'Infernal'};
+const DUSTV={C:5,U:10,R:25,E:75,I:250},CRAFT={C:30,U:60,R:150,E:450,I:1500};
+const PACKS={bronze:{n:'Bronze',p:150,o:{C:60,U:30,R:9,E:1,I:0}},silver:{n:'Silver',p:450,o:{C:25,U:40,R:27,E:7.5,I:.5}},gold:{n:'Gold',p:1200,o:{C:0,U:25,R:45,E:26,I:4}}};
+const PITY=10,DAILY=60,SKPRICE={Common:300,Rare:900,Epic:2000,Infernal:4000};
+// every bone starts with these faces: the five starting bones, and each new bone you buy
+const STARTF=[1,1,1,2,2,3],BONEP=200;
 const CW=['Teal','Rose','Violet'];
 const SKCOL={swirl:[['Teal and coral','#1f8a93'],['Crimson and cobalt','#b3243a'],['Violet and mint','#7a4bb0']],metal:[['Gold','#e0b04a'],['Silver','#c9ccd4'],['Copper','#d27a52']],galaxy:[['Indigo','#3b3fb8'],['Teal','#1fa59a'],['Magenta','#c0397a']],gem:[['Amethyst','#8a5cc4'],['Rose quartz','#e39ab0'],['Jade','#2f9e6e']],ember:[['Fire','#ff7a1a'],['Ice','#3d8bff'],['Toxic','#6bd12a']]};
 const SKV=SKINS.filter(s=>s[0]!=='classic').flatMap(([k,n,t])=>[0,1,2].map(v=>({id:k+'-'+v,k,v,n,t,price:SKPRICE[t],col:SKCOL[k][v][0],sw:SKCOL[k][v][1],set:'starter'})));
@@ -2028,9 +2032,9 @@ const ptxt=f=>PTXT[f.t]||'';
 const isAbil=f=>f&&f.t!=='num'&&f.t!=='mult2'&&f.t!=='total2';
 
 function freshSO(){
-  const die=id=>({id,faces:[1,2,3,4,5,6].map(v=>({t:'num',v})),skin:'classic'});
+  const die=id=>({id,faces:STARTF.map(v=>({t:'num',v})),skin:'classic'});
   const dice=[1,2,3,4,5].map(die);
-  return {v:2,points:0,dust:0,inv:{n1:5,n2:5,n3:5,n4:5,n5:5,n6:5},dice,nextId:6,
+  return {v:2,points:0,dust:0,inv:{n1:15,n2:10,n3:5},dice,nextId:6,
     presets:[{id:1,name:'Souls',dice:[1,2,3,4,5]},{id:2,name:'Battle',dice:[1,2,3,4,5]}],ptsPreset:1,batPreset:2,nextPreset:3,
     owned:{},pity:0,rolls:0,best:0,day:'',dayRolls:0,boss:{},chal:{},packs:0};
 }
@@ -2145,14 +2149,14 @@ function presetPanel(ctx){
   return `<div class="pbar" role="group" aria-label="Presets">${chips}<button class="pchip add" data-act="p-new" aria-label="New preset">+ New</button><button class="pchip more" data-act="p-more" aria-expanded="${!!SL.more}" aria-label="Preset actions">···</button></div>
   ${SL.more?`<div class="pacts"><button class="mbtn" data-act="p-ren">Rename</button><button class="mbtn" data-act="p-del" ${SO.presets.length>1?'':'disabled'}>Delete</button>${ctx==='load'?`<button class="mbtn" data-act="p-points" ${p.id===SO.ptsPreset?'disabled':''}>${p.id===SO.ptsPreset?'Used for souls':'Use for souls'}</button>`:''}</div>`:''}
   <div class="lstat"><b>${n} of 5 picked for ${esc(p.name)}</b><span id="hold-hint" class="${SL.msg?'warn':''}">${SL.msg||'Tap to pick · Hold to edit'}</span></div>
-  <div class="dlist">${list}<button class="dcardm newd" data-act="p-newdie"><span>+</span>New bone</button></div>`;
+  <div class="dlist">${list}<button class="dcardm newd" data-act="p-newdie" ${SO.points>=BONEP?'':'aria-disabled="true"'}><span>+</span>New bone<small>${BONEP} souls</small></button></div>`;
 }
 function loadView(){return presetPanel('load')}
 function shopView(){
   const sub=SUB.shop,seg=`<nav class="seg" role="tablist">${[['packs','Face packs'],['skins','Bone skins']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
   if(sub==='packs'){const left=PITY-SO.pity;
-    return seg+`<div class="pity"><span><b>Epic guarantee</b> · ${left<=1?'next pack':`within ${left} packs`}</span><div class="bar"><b style="width:${SO.pity/PITY*100}%"></b></div></div>
-    <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pk p-${k}"><div><h3>${p.n} pack</h3><p><span class="t-Common">${p.o.C}%</span> · <span class="t-Rare">${p.o.R}%</span> · <span class="t-Epic">${p.o.E}%</span> per face</p></div><button class="btn you" data-act="p-pack" data-k="${k}" ${SO.points>=p.p?'':'disabled'}>${p.p.toLocaleString()}</button></div>`).join('')}</div>
+    return seg+`<div class="pity"><span><b>Epic or better</b> · ${left<=1?'next pack':`within ${left} packs`}</span><div class="bar"><b style="width:${SO.pity/PITY*100}%"></b></div></div>
+    <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pk p-${k}"><div><h3>${p.n} pack</h3><p class="podds">${TIERS.filter(t=>p.o[t]).map(t=>`<span class="t-${RNAME[t]}" title="${RNAME[t]}">${p.o[t]}%</span>`).join(' · ')} per face</p></div><button class="btn you" data-act="p-pack" data-k="${k}" ${SO.points>=p.p?'':'disabled'}>${p.p.toLocaleString()}</button></div>`).join('')}</div>
     <p class="hint">Each pack shows 3 faces. Keep 1; the others crumble to ash.</p>`}
   if(sub==='skins')return seg+`<div class="skgrid sets">${SHOP.map(set=>{const all=set.items.flatMap(it=>it.vars),own=all.filter(v=>SO.owned[v.id]).length;
     return `<section class="skset" aria-label="${set.name}"><div class="skhead"><h3>${set.name}</h3><span>${own} of ${all.length} owned</span></div><p class="skblurb">${SETBLURB[set.id]}</p><div class="skitems">${set.items.map(it=>{const o=it.vars.filter(v=>SO.owned[v.id]),show=o[0]||it.vars[0],done=o.length===it.vars.length;
@@ -2237,7 +2241,7 @@ function presetClick(a,t){
   else if(a==='p-new'){const np={id:SO.nextPreset++,name:'Preset '+SO.nextPreset,dice:p.dice.slice()};np.name='Preset '+(SO.presets.length+1);SO.presets.push(np);SL.preset=np.id;saveSO()}
   else if(a==='p-del'){if(SO.presets.length<2)return;SO.presets=SO.presets.filter(x=>x.id!==p.id);if(SO.ptsPreset===p.id)SO.ptsPreset=SO.presets[0].id;if(SO.batPreset===p.id)SO.batPreset=SO.presets[0].id;SL.preset=SO.presets[0].id;saveSO()}
   else if(a==='p-points'){SO.ptsPreset=p.id;saveSO()}
-  else if(a==='p-newdie'){const d={id:SO.nextId++,faces:Array.from({length:6},()=>({t:'blank'})),skin:'classic'};SO.dice.push(d);saveSO();openDieEditor(d.id,PREP?'prep':'load');return}
+  else if(a==='p-newdie'){if(SO.points<BONEP){SL.msg=`A new bone costs ${BONEP} souls.`}else{SO.points-=BONEP;STARTF.forEach(v=>{SO.inv['n'+v]=(SO.inv['n'+v]||0)+1});const d={id:SO.nextId++,faces:STARTF.map(v=>({t:'num',v})),skin:'classic'};SO.dice.push(d);saveSO();openDieEditor(d.id,PREP?'prep':'load');return}}
   else if(a==='p-ren'){openRename(p);return}
   if(PREP)renderPrep();else renderApp();
 }
@@ -2308,12 +2312,12 @@ function deleteDie(){const id=ES.single;if(inPreset(id))return;SO.dice=SO.dice.f
 function edDone(){const r=ES.ret;stopSpin();E=null;card.classList.remove('sheet');closeModal();ES=null;if(r==='prep'&&PREP)renderPrep();else renderApp()}
 
 /* ---------- shop ---------- */
-function rollRarity(o){const r=Math.random()*100;return r<o.E?'E':r<o.E+o.R?'R':'C'}
+function rollRarity(o){let r=Math.random()*100;for(const t of ['I','E','R','U','C']){if(r<(o[t]||0))return t;r-=(o[t]||0)}return 'C'}
 function pickOf(r){const ks=FKEYS.filter(k=>RAR[k]===r);return ks[rint(ks.length)]}
 function openPack(k,free){
   const p=PACKS[k];if(!free){if(SO.points<p.p)return;SO.points-=p.p}
   let rs=[0,1,2].map(()=>rollRarity(p.o));
-  SO.pity++;if(rs.includes('E'))SO.pity=0;else if(SO.pity>=PITY){rs[rint(3)]='E';SO.pity=0}
+  SO.pity++;if(rs.includes('E')||rs.includes('I'))SO.pity=0;else if(SO.pity>=PITY){rs[rint(3)]='E';SO.pity=0}
   const offer=[];rs.forEach(r=>{let key=pickOf(r),g=0;while(offer.includes(key)&&g++<8)key=pickOf(r);offer.push(key)});
   SO.packs++;saveSO();PR.pack={k,offer,picked:null};showPack();PR.pack.dealt=true;renderApp();
 }
@@ -2426,6 +2430,8 @@ document.addEventListener('click',e=>{
   else if(a==='close'){closeModal();if(PREP)renderApp()}
   else if(a==='save'){saveSettings();if(APP!=='match'){G=null;closeModal();renderApp()}else setView('match','pvp')}
   else if(a==='defaults'){S={...DEF,custom:S.custom};saveS();openSettings()}
+  else if(a==='wipe'){openModal(`<h2>Start over?</h2><p>This erases your souls, ash, bones, faces, skins and ring progress, and gives you five fresh starting bones. It can't be undone.</p><div class="mbtns"><button class="btn you" data-act="wipe2">Erase and start over</button><button class="btn ghost" data-act="close">Keep my progress</button></div>`)}
+  else if(a==='wipe2'){SO=freshSO();saveSO();PR.hist=[];PR.phase='ready';PR.faces=[];PR.order=[];PR.last=null;closeModal();showTab('roll')}
   else if(a==='accept'){closeModal();if(act('accept'))return;G.phase='place';accept('p');render();later(cpuTurn,500)}
   else if(a==='fold'){closeModal();if(act('fold'))return;G.phase='place';fold('p')}
 });
