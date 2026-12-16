@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roll Battles prototype</title>
-<meta name="claude:search" content="A playable prototype of a dice battle game where you face a CPU opponent. Both sides roll dice in public, take turns placing dice into a five-slot lane, and the lanes resolve slot by slot with number, multiplier and ability faces like Lock, Steal, Reverse and Swap. A settings panel adjusts win conditions, placement order, rerolls and a backgammon-style double. Dark red felt table with ivory dice, plus shader dice skins modeled on real swirl resin, metal, galaxy glitter, gemstone and ember dice, chosen in a 3D loadout editor. Dice can be dragged into lane slots.">
+<meta name="claude:search" content="A playable prototype of Roll Battles, a dark-fantasy bone-casting game about escaping Hell. Cast five bones for souls, spend souls on face packs and skins, burn spare faces to ash to craft new ones, and climb ring by ring past the wardens of Hell. In PvP, both sides cast in public, take turns placing bones into a five-slot lane, and the lanes resolve slot by slot with number, multiplier and ability faces like Lock, Steal, Reverse and Swap. Blood-red and bone look with gothic lettering, plus 3D shader skins.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#3a0e18;--felt:#5a1a29;--rail:#240a10;--ink:#f6ecdb;--mute:#d6bba9;--line:rgba(246,236,219,.2);--you:#35d0c0;--cpu:#ff8a65;--gold:#e6b450;--bad:#ff6b6b}
+:root{color-scheme:dark;--bg:#140405;--felt:#2a0a0d;--rail:#0c0203;--ink:#e8dcc2;--mute:#bfae8e;--line:rgba(201,164,90,.34);--you:#dcc38c;--cpu:#ec5560;--gold:#c9a45a;--bad:#ff6b6b;--blood:#8e0f19;--bone:#e8dcc2;--boneink:#7a0d14;--gothic:'Grenze Gotisch',Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Spectral,Georgia,serif;overflow-x:clip}
 button{font:inherit;color:inherit}
-.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid transparent;background:var(--ink);color:#3a0e18;font-weight:600;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid transparent;background:var(--ink);color:#140405;font-weight:600;cursor:pointer}
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
-.btn.you{background:var(--you);color:#062520}
+.btn.you{background:var(--blood);color:#f4ead4;border-color:#d94a54}
 .btn:disabled{opacity:.35;cursor:default}
 .btn:focus-visible,.tdie:focus-visible,.slot:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -27,7 +27,7 @@ button{font:inherit;color:inherit}
 html,body{height:100%}
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 header.top{flex:none;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 14px;max-width:1000px;width:100%;margin:0 auto}
-.brand{font-size:20px;font-weight:800;white-space:nowrap}
+.brandw{display:flex;flex-direction:column;gap:1px}.tagline{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);white-space:nowrap}.brand{font-family:var(--gothic);font-size:28px;font-weight:800;line-height:1;white-space:nowrap}
 .sub{color:var(--mute);font-weight:600;font-size:14px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{display:flex;gap:6px;margin-left:auto}
 .chip{background:rgba(0,0,0,.28);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--mute);white-space:nowrap}.chip b{color:var(--gold);font-size:16px}.chip.dust b{color:#d0a6ff}
@@ -38,8 +38,8 @@ body[data-app=match] .app-only,body:not([data-app=match]) .match-only{display:no
 body[data-kind=boss] .pvp-only,body[data-kind=chal] .pvp-only{display:none!important}
 </style>
 <header class="top">
-  <span class="brand">Roll Battles</span><span class="sub" id="subtitle"></span>
-  <div class="chips app-only"><span class="chip"><b id="h-pts">0</b> points</span><span class="chip dust"><b id="h-dust">0</b> dust</span></div>
+  <span class="brandw"><span class="brand">Roll Battles</span><span class="tagline">Escape from Hell</span></span><span class="sub" id="subtitle"></span>
+  <div class="chips app-only"><span class="chip"><b id="h-pts">0</b> souls</span><span class="chip dust"><b id="h-dust">0</b> ash</span></div>
   <div class="hbtns match-only"><span class="lp pvp-only" id="lp">Session 0 LP</span><span class="lp" id="netchip" hidden></span><button class="btn ghost sm" id="b-online" data-act="p-online" hidden>Play online</button><button class="btn ghost sm" data-act="info">Log and rules</button><button class="btn ghost sm pvp-only" data-act="settings">Settings</button><button class="btn sm pvp-only" data-act="new">New match</button><button class="btn ghost sm" id="b-leave" data-act="leave" hidden>Leave online</button><button class="btn ghost sm" data-act="m-leave">Leave</button></div>
 </header>
 
@@ -62,14 +62,20 @@ main{max-width:780px;margin:0 auto;padding:4px 12px 14px}
 #views-app,#pvp{position:absolute;inset:0;overflow-y:auto}
 .view{max-width:620px;margin:0 auto;padding:4px 14px 12px;height:100%;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
 #views-app{overflow:hidden}
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:#240a10;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar button{min-height:54px;border:0;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;gap:0;padding:4px 0}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:#0e0203;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{min-height:54px;border:0;background:none;color:var(--mute);font:700 15px Spectral,Georgia,serif;cursor:pointer;display:grid;place-items:center;gap:0;padding:4px 0}
 .tabbar button svg{width:22px;height:22px}
 .tabbar button[aria-selected="true"]{color:var(--gold)}
 body[data-app=match] .tabbar{display:none}
+.rring{display:flex;align-items:center;gap:12px;flex:none}
+.remb{position:relative;flex:none;width:76px;height:76px}.remb .rg{position:absolute;left:50%;top:50%;width:var(--sz);height:var(--sz);transform:translate(-50%,-50%);border-radius:50%;border:1px solid #3a2a18;box-sizing:border-box}
+.remb .rg.done{border-color:#6a5230}.remb .rg.cur{border:3px solid #d4202f;box-shadow:0 0 10px rgba(212,32,47,.6)}
+.remb b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--gothic);font-size:20px;color:var(--ink)}
+.rtxt{flex:1;min-width:0}.rtxt small{display:block;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}.rtxt h2{margin:0;font-size:26px;line-height:1.05}.rtxt p{margin:2px 0 0;font-size:14px;line-height:1.3;color:var(--mute)}
+.rsc{font-family:var(--gothic);font-size:30px;font-weight:800;color:var(--ink);vertical-align:-3px}
 .rtop{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
 .psel{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}
-.psel select,.form select{font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#1b0a0f;color:var(--ink);padding:0 8px}
+.psel select,.form select{font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#0e0203;color:var(--ink);padding:0 8px}
 .rbonus{font-size:14px;color:var(--mute)}.rbonus.on{color:var(--gold);font-weight:600}
 .rtable{position:relative;padding:14px 12px 10px;flex:1;display:flex;flex-direction:column;justify-content:center;max-height:440px}
 #v-roll .plane{max-width:460px;width:100%;margin:6px auto 24px}
@@ -83,28 +89,28 @@ body[data-app=match] .tabbar{display:none}
 .shist{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 0}
 .rnote,.hint{color:var(--mute);font-size:14px;margin:0;text-align:center}
 .seg{display:flex;gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:4px}
-.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer}
-.seg button[aria-selected="true"]{background:var(--ink);color:#3a0e18}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Spectral,Georgia,serif;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--ink);color:#140405}
 .pbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex:none}
-.pchip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:none;color:var(--ink);font:600 15px Rubik,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pchip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:none;color:var(--ink);font:600 15px Spectral,Georgia,serif;cursor:pointer;white-space:nowrap}
 .pchip i{font-style:normal;font-size:12px;color:var(--gold);margin-left:4px}
-.pchip.on{background:var(--ink);color:#3a0e18;border-color:var(--ink)}.pchip.on i{color:#8a5d10}.pchip.add{border-style:dashed;color:var(--mute)}
+.pchip.on{background:var(--ink);color:#140405;border-color:var(--ink)}.pchip.on i{color:#8a5d10}.pchip.add{border-style:dashed;color:var(--mute)}
 .pslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:none}
-.pslotc{position:relative;display:grid;justify-items:center;gap:2px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:6px 4px 4px;color:var(--mute);cursor:pointer;font:600 13px Rubik,system-ui,sans-serif;min-height:64px}
+.pslotc{position:relative;display:grid;justify-items:center;gap:2px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:6px 4px 4px;color:var(--mute);cursor:pointer;font:600 13px Spectral,Georgia,serif;min-height:64px}
 .pslotc.on{border-color:var(--you);background:rgba(53,208,192,.14)}
 .pslotc .empty{display:grid;place-items:center;height:40px;color:var(--mute)}
 .dmini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;width:100%;max-width:66px}
 .dmini .die{border-radius:20%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}.dmini .die b{font-size:11px}.dmini .die b.w{font-size:6px;letter-spacing:-.02em}.dmini .die i{display:none}.dmini .die svg{width:62%}
 .pacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:none}.pacts .mbtn{min-height:38px;font-size:14px}
 .dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 10px;overflow-y:auto;flex:1;min-height:120px;align-content:start;padding:11px 11px 4px 4px}
-.dcardm{display:grid;justify-items:center;gap:4px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:8px 6px;color:var(--ink);cursor:pointer;font:600 13px Rubik,system-ui,sans-serif}
+.dcardm{display:grid;justify-items:center;gap:4px;background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:8px 6px;color:var(--ink);cursor:pointer;font:600 13px Spectral,Georgia,serif}
 .dcardm.inp{border-color:var(--you);background:rgba(53,208,192,.16)}
 .dcardm{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s}
 .dcardm .hring{position:absolute;inset:-2px;border-radius:12px;border:3px solid var(--gold);opacity:0;pointer-events:none;clip-path:inset(0 100% 0 0)}
 .dcardm.holding{transform:scale(.95);transition:transform .5s}.dcardm.holding .hring{opacity:1;clip-path:inset(0 0 0 0);transition:clip-path .5s linear}
 .dcardm .dtag i{flex:none}.dcardm .pbadge{position:absolute;top:-9px;right:-9px;width:26px;height:26px;border-radius:50%;background:var(--you);color:#0d2a27;box-shadow:0 0 0 3px var(--bg);display:grid;place-items:center;z-index:2}.dcardm .pbadge svg{width:15px;height:15px}
 .dcardm .dn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
-.dnamef{display:flex;align-items:center;gap:8px;flex:1}.dnamef span{font-weight:600;color:var(--mute)}.dnamef input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:700 18px Rubik,system-ui,sans-serif}
+.dnamef{display:flex;align-items:center;gap:8px;flex:1}.dnamef span{font-weight:600;color:var(--mute)}.dnamef input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:700 18px Spectral,Georgia,serif}
 .dcardm .dtag{display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px}.dcardm .dtag i{display:grid;width:16px;height:16px}.dcardm .dtag svg{width:16px;height:16px}.dchk{color:var(--you)}
 .lstat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:none;padding:0 2px}.lstat b{font-size:16px}.lstat span{font-size:13px;color:var(--mute);text-align:right}.lstat .warn{color:var(--gold)}
 .pchip.more{margin-left:auto;min-width:44px;padding:0 10px}.dcardm .dtag{color:var(--mute);font-size:12px}
@@ -161,7 +167,7 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 </section>
 
 <style>
-.table{border-radius:28px;border:10px solid var(--rail);background:radial-gradient(ellipse at 50% 45%,#71243a,var(--felt) 70%);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 10px 0 #12050a;padding:14px clamp(10px,3vw,28px)}
+.table{border-radius:28px;border:10px solid var(--rail);background:radial-gradient(ellipse at 50% 45%,#3a0d12,var(--felt) 70%);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 10px 0 #060101;padding:14px clamp(10px,3vw,28px)}
 .row{display:flex;justify-content:space-between;align-items:baseline;max-width:560px;margin:8px auto 6px;color:var(--mute);font-size:15px}
 .row b{font-size:26px;color:var(--ink)}.row .c{color:var(--cpu);font-weight:700}.row .p{color:var(--you);font-weight:700}
 .tray{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:70px;margin:6px 0}
@@ -177,14 +183,14 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 .slot.past{opacity:.7}
 .vs{display:flex;align-items:center;gap:12px;max-width:560px;margin:14px auto;color:var(--mute);font-size:14px}
 .vs::before,.vs::after{content:"";flex:1;height:2px;background:var(--line)}
-.die{position:relative;display:grid;place-items:center;align-content:center;width:100%;aspect-ratio:1;border-radius:16%;background:var(--ink);color:#2b1a14;box-shadow:inset 0 -6px 0 rgba(70,35,20,.22),0 6px 0 rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s;line-height:1}
+.die{position:relative;display:grid;place-items:center;align-content:center;width:100%;aspect-ratio:1;border-radius:16%;background:var(--bone);color:var(--boneink);box-shadow:inset 0 -6px 0 rgba(70,35,20,.22),0 6px 0 rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s;line-height:1}
 .die b{font-size:clamp(20px,5vw,30px);font-weight:800}
 .die b.w{font-size:clamp(13px,2.6vw,15px);font-weight:700}
 .die i{font-style:normal;font-size:13px;font-weight:600;margin-top:2px}
-.f-mult2,.f-total2{background:var(--gold);color:#3a2200}
+.f-mult2,.f-total2{background:var(--blood);color:#f4ead4}
 .f-lock,.f-steal,.f-shield,.f-snuff,.f-reverse,.f-swap,.f-anchor,.f-reroll{background:#262b36;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 6px 0 rgba(0,0,0,.35)}
 .f-reverse{color:#f5e663}.f-swap{color:#9cf07a}.f-anchor{color:#cfd3e0}.f-reroll{color:#ffb35c}.f-lock{color:#a9bbff}.f-steal{color:#ff9b7a}.f-shield{color:#5fd8c8}.f-snuff{color:#d4a8ff}
-.f-blank{background:#e9dcc6;color:#a08878}
+.f-blank{background:#d8caa8;color:#8a7658}
 .cube3{display:block;width:100%;aspect-ratio:1;perspective:420px;animation:hop var(--t) ease-out}
 .cb{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
 .cb>.die{position:absolute;inset:0;backface-visibility:hidden;transition:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.14),inset 0 -5px 0 rgba(0,0,0,.12)}
@@ -199,8 +205,8 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 @keyframes land{0%{transform:scale(1.08)}60%{transform:scale(.96)}100%{transform:none}}
 .label{text-align:center;color:var(--mute);font-size:15px;margin:4px 0 0}.label b{color:var(--ink)}
 .rollwrap{display:flex;justify-content:center;margin:14px 0}
-.btn.roll{min-height:56px;padding:0 32px;font-size:20px;font-weight:800;background:var(--gold);color:#3a2200;box-shadow:0 5px 0 #8a5d10}
-.btn.roll:active{transform:translateY(3px);box-shadow:0 2px 0 #8a5d10}
+.btn.roll{min-height:58px;padding:0 32px;font-family:var(--gothic);font-size:28px;font-weight:800;background:var(--blood);color:#f4ead4;border:1px solid #d94a54;border-radius:8px;box-shadow:inset 0 0 0 4px var(--blood),inset 0 0 0 5px rgba(232,220,194,.35),0 5px 0 #4a060c}
+.btn.roll:active{transform:translateY(3px);box-shadow:inset 0 0 0 4px var(--blood),inset 0 0 0 5px rgba(232,220,194,.35),0 2px 0 #4a060c}
 .die.sk{background:#2a2030;box-shadow:inset 0 -5px 0 rgba(0,0,0,.28),0 6px 0 rgba(0,0,0,.35);overflow:hidden}
 .die.sk::before{content:"";position:absolute;inset:0;border-radius:inherit;background-image:var(--skin);background-size:100% 100%;background-position:0 0}
 .die.sk.anim::before{background-size:3200% 100%;animation:skinplay 3.2s steps(32,jump-none) infinite paused}
@@ -221,9 +227,9 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 .slot.hot{border-style:solid;border-color:var(--you);background:rgba(53,208,192,.25)}
 .die.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:30;transition:none!important;box-shadow:0 14px 24px rgba(0,0,0,.45)}
 .skins{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
-.skb{display:grid;justify-items:center;gap:2px;width:92px;padding:6px 4px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink);font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;min-height:44px}
+.skb{display:grid;justify-items:center;gap:2px;width:92px;padding:6px 4px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink);font:600 13px Spectral,Georgia,serif;cursor:pointer;min-height:44px}
 .skb .die{width:48px}.skb .die b{font-size:20px}.skb.on{border-color:var(--you);background:rgba(53,208,192,.12)}
-.res{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;background:#1b0a0f;z-index:2}
+.res{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;background:#0e0203;z-index:2}
 .res.good{color:var(--you)}.res.bad{color:var(--bad)}.res.ab{color:#a9bbff}.res.mult{color:var(--gold)}
 </style>
 <section class="table" aria-label="Table">
@@ -232,7 +238,7 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
   <div class="row"><span class="c" id="lane-name-c">CPU lane</span><span>score <b id="run-c">0</b></span></div>
   <div class="lane" id="lane-c"></div>
   <div class="vs" id="vs">slot 1 resolves first</div>
-  <div class="rollwrap" id="rollwrap"><button class="btn roll" id="b-roll" data-act="roll">Roll dice</button></div>
+  <div class="rollwrap" id="rollwrap"><button class="btn roll" id="b-roll" data-act="roll">Cast the bones</button></div>
   <div class="lane" id="lane-p"></div>
   <div class="row"><span class="p">Your lane</span><span>score <b id="run-p">0</b></span></div>
   <div class="tray" id="tray-p" aria-label="Your roll"></div>
@@ -271,6 +277,11 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 .legend{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px 10px;align-items:center;font-size:15px;margin-top:10px}
 .legend .die{width:44px}.legend .die b{font-size:18px}.legend .die b.w{font-size:13px}.legend .die i{font-size:13px}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
+h1,h2,h3,.die b,.lstat b,.skhead h3,.item h2{font-family:var(--gothic);font-weight:800;letter-spacing:.01em}
+.die b.w{font-family:Spectral,Georgia,serif;font-weight:700}
+.btn{border-radius:8px}.pchip,.chip{border-radius:6px}
+.card{background:#1d0708;border-color:rgba(201,164,90,.4)}
+.table{border-color:#0c0203;background:radial-gradient(ellipse at 50% 45%,#3a0d12,#200608 72%)}
 </style>
 <section class="panels">
   <div class="pclose"><b>Log and rules</b><button class="btn ghost sm" data-act="info">Close</button></div>
@@ -279,8 +290,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <div class="panel rules">
     <h3>Rules</h3>
     <ul>
-      <li>Both sides roll in public, then take turns placing one die into any empty slot of their own lane. Tap a die then a slot, or drag the die onto a slot.</li>
-      <li>Players place in snake order (A, B, B, A, A, …). Before placing, you may reroll any of your unplaced dice, as many times as your rerolls allow, or offer ×2 stakes. A fold loses at the current stakes.</li>
+      <li>Both sides roll in public, then take turns placing one bone into any empty slot of their own lane. Tap a bone then a slot, or drag the bone onto a slot.</li>
+      <li>Players place in snake order (A, B, B, A, A, …). Before placing, you may reroll any of your unplaced bones, as many times as your rerolls allow, or offer ×2 stakes. A fold loses at the current stakes.</li>
       <li>Slots resolve 1 to 5. In each slot: Locks, then Steals, then Snuff, Shield, Anchor and Reroll, then Reverse and Swap, then scoring. The round's first player goes first at each step.</li>
       <li>Abilities target the opponent's face in the same slot.</li>
     </ul>
@@ -294,14 +305,14 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <style>
 .modal{position:fixed;inset:0;background:rgba(10,2,5,.7);display:grid;place-items:center;padding:16px;z-index:10}
 .modal[hidden]{display:none}
-.card{background:#2a0c14;border:2px solid var(--line);border-radius:22px;padding:22px;max-width:620px;width:100%;max-height:90vh;overflow-y:auto}
+.card{background:#1d0708;border:2px solid var(--line);border-radius:22px;padding:22px;max-width:620px;width:100%;max-height:90vh;overflow-y:auto}
 .card h2{margin:0 0 6px;font-size:28px;line-height:1.1}
 .card p{margin:6px 0;color:var(--mute)}
 .big{font-size:44px;font-weight:800;line-height:1.1;margin:8px 0}
 .mbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 16px;margin-top:12px}
 .form label{display:grid;gap:4px;font-size:15px;color:var(--mute)}
-.form input,.form select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#1b0a0f;color:var(--ink);padding:0 10px}
+.form input,.form select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#0e0203;color:var(--ink);padding:0 10px}
 .form input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--you)}
 .form .chk{grid-template-columns:auto 1fr;align-items:center;gap:10px}
 .card.wide{max-width:920px}
@@ -339,7 +350,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .card.ed1 .netstage{flex:1;min-height:0;margin:4px 0}
 .ed1info{flex:none;display:flex;align-items:center;gap:10px;min-height:44px}.ed1info p{flex:1;margin:0;font-size:13px;line-height:1.3;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ed1info b{color:var(--ink)}
 .ed1tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(0,0,0,.25);margin:4px 0 8px}
-.ed1tabs button{min-height:36px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer}.ed1tabs [aria-selected="true"]{background:var(--felt);color:var(--ink)}
+.ed1tabs button{min-height:36px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Spectral,Georgia,serif;cursor:pointer}.ed1tabs [aria-selected="true"]{background:var(--felt);color:var(--ink)}
 .ed1panel{flex:none;display:flex;flex-direction:column}
 .pal.p6{grid-template-columns:repeat(6,var(--pc));grid-auto-rows:var(--pc);justify-content:center;gap:6px;padding:8px}.p6 .eface{position:relative;padding:0;min-height:0;touch-action:none}.p6 .eface .die{width:100%}
 .p6 .cnt{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#120509;color:var(--ink)!important;font-size:11px!important;line-height:18px;text-align:center;box-shadow:0 0 0 1.5px var(--line)}
@@ -365,27 +376,27 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .eface .die b{font-size:20px}.eface .die b.w{font-size:13px}.eface .die i{font-size:13px}
 .mbtn{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
 .mbtn:disabled{opacity:.35;cursor:default}
-.card select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#1b0a0f;color:var(--ink);padding:0 10px}
+.card select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#0e0203;color:var(--ink);padding:0 10px}
 .more{background:rgba(0,0,0,.18);border-radius:14px;padding:6px 12px;margin:4px 0 0}
 .more summary{min-height:44px;display:flex;align-items:center}
 .more h3{margin:10px 0 8px;font-size:16px}
 .presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
 .preset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 10px}
 .preset span{color:var(--mute);flex:1 1 auto;white-space:nowrap}
-.lfoot{position:sticky;bottom:0;z-index:5;background:#2a0c14;padding:12px 0 18px;margin-top:12px;border-top:2px solid var(--line)}
+.lfoot{position:sticky;bottom:0;z-index:5;background:#1d0708;padding:12px 0 18px;margin-top:12px;border-top:2px solid var(--line)}
 .lfoot .mbtns{margin-top:0}
 .emsg{color:var(--you)!important;font-weight:600}
 .form h4{grid-column:1/-1;margin:8px 0 0;color:var(--ink);font-size:16px}
 #pvp .score{margin:2px 0 8px;gap:8px}.who{padding:6px 10px;border-radius:12px}.who h2{font-size:15px}.who .m{font-size:13px}.who .bar{height:8px;margin-top:3px}
 .mid{padding:2px}.mid strong{font-size:15px}.mid div{font-size:12px}.stake{font-size:13px;padding:1px 8px}
-#pvp .table{border-width:6px;border-radius:20px;padding:6px 10px;box-shadow:inset 0 0 30px rgba(0,0,0,.45),0 6px 0 #12050a}
+#pvp .table{border-width:6px;border-radius:20px;padding:6px 10px;box-shadow:inset 0 0 30px rgba(0,0,0,.45),0 6px 0 #060101}
 #pvp .tray{min-height:50px;margin:2px 0;gap:6px}#pvp .tdie{width:min(52px,14vw);font-size:12px}
 #pvp .lane{max-width:min(420px,100%);gap:8px}#pvp .row{margin:4px auto 2px;font-size:13px;max-width:420px}#pvp .row b{font-size:20px}
 #pvp .vs{margin:6px auto;font-size:12px;max-width:420px}#pvp .label{font-size:13px;margin:0}#pvp .rollwrap{margin:6px 0}
 #pvp .actions{margin:8px 0 0;gap:8px}#pvp .status{font-size:15px;flex-basis:200px}#pvp .status small{font-size:13px}#pvp .abtns .btn{min-height:42px}
 #pvp .panels{display:none}
 .pclose{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:18px}
-body.info #pvp .panels{display:grid;position:fixed;left:8px;right:8px;top:8px;bottom:8px;overflow:auto;z-index:9;background:#2a0c14;border:2px solid var(--line);border-radius:18px;padding:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-content:start}
+body.info #pvp .panels{display:grid;position:fixed;left:8px;right:8px;top:8px;bottom:8px;overflow:auto;z-index:9;background:#1d0708;border:2px solid var(--line);border-radius:18px;padding:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-content:start}
 @media(max-height:700px){#pvp .label{display:none}#pvp .who .m:last-child{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -396,13 +407,13 @@ body.info #pvp .panels{display:grid;position:fixed;left:8px;right:8px;top:8px;bo
 const $=s=>document.querySelector(s);
 const DEF={dice:5,faces:6,wNum:60,wMult:20,wAbil:20,mirror:true,mode:'hp',roundsToWin:2,raceTarget:150,hp:40,tie:'replay',order:'snake',first:'alternate',rerolls:2,rerollNew:true,useCustom:false,custom:null,customSkins:null,oppStd:false,doubleOn:true,maxDoubles:1,stake:20,timer:0,cpu:'normal',cpuDouble:70,cpuAccept:25,showOdds:false};
 const FIELDS=[
- ['Dice'],
- ['dice','Dice per random loadout','num',3,8],
- ['faces','Faces per random die','sel',[[4,'4'],[6,'6'],[8,'8']]],
+ ['Bones'],
+ ['dice','Bones per random loadout','num',3,8],
+ ['faces','Faces per random bone','sel',[[4,'4'],[6,'6'],[8,'8']]],
  ['wNum','Number face weight','num',0,100],
  ['wMult','Multiplier face weight','num',0,100],
  ['wAbil','Ability face weight','num',0,100],
- ['mirror','Mirror loadouts (same dice both sides)','bool'],
+ ['mirror','Mirror loadouts (same bones both sides)','bool'],
  ['Winning'],
  ['hp','Starting HP','num',5,500],
  ['Turns'],
@@ -419,7 +430,7 @@ const FIELDS=[
  ['cpuDouble','CPU offers ×2 at win chance (%)','num',50,95],
  ['cpuAccept','CPU accepts ×2 at win chance (%)','num',5,50],
  ['showOdds','Show your estimated win chance','bool'],
- ['oppStd','Show opponent dice in standard style','bool']
+ ['oppStd','Show opponent bones in standard style','bool']
 ];
 let S=loadS();S.mode='hp';S.order='snake';
 function loadS(){try{return {...DEF,...JSON.parse(localStorage.getItem('rb-settings')||'{}')}}catch(e){return {...DEF}}}
@@ -474,13 +485,13 @@ function resolve(A,B,first,lg){
       pend[o]=1};
     const bonus=(s,own)=>{rr[s]++;if(lg){if(own)out[s]={x:'+1 reroll',k:'ab'};ev.push(`${LN[s]}: +1 reroll next round.`)}};
     const shield=(s,own)=>{np[s]=true;if(lg){if(own)out[s]={x:'shield',k:'ab'};ev.push(`${LN[s]}: Shield protects slot ${i+2}.`)}};
-    const anchor=(s,own)=>{anch[s]=true;if(lg){if(own)out[s]={x:'anchor',k:'ab'};ev.push(`${LN[s]}: Anchor fixes ${POS(s)} remaining dice in place.`)}};
+    const anchor=(s,own)=>{anch[s]=true;if(lg){if(own)out[s]={x:'anchor',k:'ab'};ev.push(`${LN[s]}: Anchor fixes ${POS(s)} remaining bones in place.`)}};
     for(const s of ord){const f=F[s][i],o=oth(s);
       if(f&&!can[s]&&!stolen[s]){if(f.t==='snuff')snuff(s,F[o][i],true);else if(f.t==='shield')shield(s,true);else if(f.t==='anchor')anchor(s,true);else if(f.t==='reroll')bonus(s,true)}
       const t=took[s];if(t){if(t.t==='snuff')snuff(s,null,false);else if(t.t==='shield')shield(s,false);else if(t.t==='anchor')anchor(s,false);else if(t.t==='reroll')bonus(s,false)}}
     // order faces: Reverse flips the opponent's unresolved slots, Swap trades their next two. Anchor stops both; a shielded slot stays put.
     const reorder=(s,kind,own)=>{const o=oth(s),nm=kind==='reverse'?'Reverse':'Swap';
-      if(anch[o]){if(lg){if(own)out[s]={x:'anchored',k:'bad'};ev.push(`${LN[s]}: ${nm} fails, ${who(o)} dice are anchored.`)}return}
+      if(anch[o]){if(lg){if(own)out[s]={x:'anchored',k:'bad'};ev.push(`${LN[s]}: ${nm} fails, ${who(o)} bones are anchored.`)}return}
       let idx=[];for(let j=i+1;j<n;j++)if(!(j===i+1&&np[o]))idx.push(j);
       if(kind==='swap')idx=idx.slice(0,2);
       if(idx.length<2){if(lg){if(own)out[s]={x:'fizzle',k:'bad'};ev.push(`${LN[s]}: ${nm} has nothing left to move.`)}return}
@@ -651,7 +662,7 @@ function stopClock(){if(clock){clearInterval(clock);clock=null}}
 function autoPlace(){
   if(G.phase!=='place'||turn()!=='p')return;
   const ds=[],ss=[];G.placed.p.forEach((v,i)=>{if(!v)ds.push(i)});G.lane.p.forEach((v,i)=>{if(v==null)ss.push(i)});
-  log('Time ran out, so a die was placed for you.','p');
+  log('Time ran out, so a bone was placed for you.','p');
   place('p',G.sel!=null?G.sel:ds[rint(ds.length)],ss[rint(ss.length)]);
 }
 function startResolve(){
@@ -1383,7 +1394,7 @@ gl_FragColor=post(vec4(clamp(col,0.,1.)*cov,cov),ro,rd,md,t);}`;
   function atlas(faces){
     const key=JSON.stringify(faces);if(atl[key])return atl[key];if(!gl)init();
     const S=192,W=S*3,H=S*2,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
-    const draw=(x,grow)=>faces.forEach((f,i)=>{const X=(i%3)*S,Y=Math.floor(i/3)*S,cx=X+S/2,cy=Y+S/2,F='Rubik, system-ui, sans-serif';
+    const draw=(x,grow)=>faces.forEach((f,i)=>{const X=(i%3)*S,Y=Math.floor(i/3)*S,cx=X+S/2,cy=Y+S/2,F="'Grenze Gotisch', Georgia, serif";
       x.save();x.fillStyle=x.strokeStyle='#fff';x.lineJoin=x.lineCap='round';x.textAlign='center';x.textBaseline='middle';
       const txt=(s,font,yy)=>{x.font=font;if(grow){x.lineWidth=grow*2;x.strokeText(s,cx,yy)}x.fillText(s,cx,yy)};
       if(f.t==='num')txt(String(f.v),`800 ${S*.54}px ${F}`,cy+S*.03);
@@ -1409,7 +1420,7 @@ gl_FragColor=post(vec4(clamp(col,0.,1.)*cov,cov),ro,rd,md,t);}`;
     gl.drawArrays(gl.TRIANGLES,0,3);return cv;
   }
   const SETS=[{id:'classes',name:'Classes',skins:CLASSES},{id:'gems',name:'Gemstones',skins:GEMS},{id:'cosmos',name:'Cosmos',skins:COSMOS}];
-  return {SETS,draw,cv:()=>cv};
+  return {SETS,draw,cv:()=>cv,clear:()=>{for(const k in atl)delete atl[k]}};
 })();
 // register every set skin so dice, the editor and online play all accept it ('xwarrior', 'xruby', ...)
 XS.SETS.forEach(set=>set.skins.forEach(s=>{SKD['x'+s.id]={i:-1,n:s.cls,sub:s.name,t:s.tier,a:0,x:s,set:set.id}}));
@@ -1478,7 +1489,7 @@ function render(){
   $('#lp').textContent=`Session ${sessionLP>0?'+':''}${sessionLP} LP`;
   $('#sc-c').innerHTML=whoHTML('c');$('#sc-p').innerHTML=whoHTML('p');
   const cube=!S.doubleOn?'Double off':G.doublesUsed>=S.maxDoubles?'×2 used':G.cube?`Only ${G.cube==='p'?'you':NAME.c} can redouble`:'Either side can offer ×2';
-  $('#mid').innerHTML=G.chal?`<strong>Challenge</strong><span class="stake">Deal ${G.chal.hp}</span><div>${G.first==='p'?'You act':'Bot acts'} first</div>`:G.boss?`<strong>Round ${G.round}</strong><span class="stake">Boss</span><div>It lays out its lane first</div>`:`<strong>Round ${G.round}</strong><span class="stake">${S.stake*G.mult} LP</span><div>${cube}</div>`;
+  $('#mid').innerHTML=G.chal?`<strong>Challenge</strong><span class="stake">Deal ${G.chal.hp}</span><div>${G.first==='p'?'You act':'Bot acts'} first</div>`:G.boss?`<strong>Round ${G.round}</strong><span class="stake">Warden</span><div>It lays out its lane first</div>`:`<strong>Round ${G.round}</strong><span class="stake">${S.stake*G.mult} LP</span><div>${cube}</div>`;
   const myTurn=G.phase==='place'&&turn()==='p';
   for(const s of ['p','c']){
     const pre=G.phase==='ready'||G.phase==='rolling';
@@ -1489,7 +1500,7 @@ function render(){
       return `<button class="tdie ${G.sel===d?'sel':''}" id="td-p-${d}" data-die="${d}" ${myTurn?'':'disabled'} aria-label="D${d+1}: ${pre?'not rolled':fname(f)}">${dieHTML(f,skinOf(s,d))}<span>D${d+1}</span></button>`;
     }).join('');
     const rem=G.placed[s].filter(v=>!v).length;
-    $('#lab-'+s).innerHTML=G.phase==='ready'?`${uPOS(s)} ${ND()} dice, not rolled yet`:G.phase==='rolling'?`${s==='p'?'You are':NAME.c+' is'} rolling…`:rem?`<b>${uPOS(s)} roll</b> · ${rem} ${rem===1?'die':'dice'} left to place`:`${uPOS(s)} dice are all placed`;
+    $('#lab-'+s).innerHTML=G.phase==='ready'?`${uPOS(s)} ${ND()} bones, not cast yet`:G.phase==='rolling'?`${s==='p'?'You are':NAME.c+' is'} rolling…`:rem?`<b>${uPOS(s)} roll</b> · ${rem} ${rem===1?'bone':'bones'} left to place`:`${uPOS(s)} bones are all placed`;
     const lane=$('#lane-'+s);lane.style.setProperty('--n',ND());
     // during resolution, show each lane in its current order (Reverse and Swap move dice), sliding moved dice
     const st0=G.res&&G.phase!=='place'&&G.step>=0?G.res.steps[G.step]:null,pm=st0&&st0.perm?st0.perm[s]:null,flip=G.phase==='resolve',before={};
@@ -1510,10 +1521,10 @@ function render(){
   $('#vs').textContent=G.phase==='resolve'&&G.step>=0?`slot ${G.step+1} of ${ND()}`:`${NAME[G.first]} ${G.first==='p'?'act':'acts'} first this round`;
   $('#rollwrap').hidden=G.phase!=='ready';$('#vs').hidden=G.phase==='ready';
   let st='',sub='';
-  if(G.phase==='ready'){st=`Round ${G.round}: roll your dice.`;sub='Both sides roll in public. Then you place the results into your lane.'}
+  if(G.phase==='ready'){st=`Round ${G.round}: cast your bones.`;sub='Both sides roll in public. Then you place the results into your lane.'}
   else if(G.phase==='rolling'){st='Rolling…'}
   else if(G.phase==='place'){
-    if(myTurn){st=`Your turn${S.timer?` <span id="clock">${left}s</span>`:''}`;sub=G.sel==null?'Tap one of your dice.':'Tap an empty slot in your lane, or reroll this die.'}
+    if(myTurn){st=`Your turn${S.timer?` <span id="clock">${left}s</span>`:''}`;sub=G.sel==null?'Tap one of your bones.':'Tap an empty slot in your lane, or reroll this bone.'}
     else{st=ONLINE?`Waiting for ${NAME.c}…`:'CPU is thinking…';sub=`${ONLINE?NAME.c+' has':'It has'} ${G.rerolls.c} rerolls left.`}
   }else if(G.phase==='offer'){st=G.offerBy==='p'?`You offered ×2. Waiting for ${NAME.c}…`:`${NAME.c} offers ×2 stakes.`}
   else if(G.phase==='resolve'){st=`Resolving slot ${Math.max(1,G.step+1)} of ${ND()}`}
@@ -1530,11 +1541,11 @@ function render(){
   const lg=$('#log');lg.innerHTML=G.log.map(l=>`<li class="${l.cls}">${l.m}</li>`).join('');lg.scrollTop=lg.scrollHeight;
   $('#lane-name-c').textContent=ONLINE&&ONLINE.conn?`${ONLINE.oppRaw}'s lane`:G.boss||G.chal?`${NAME.c}'s lane`:'CPU lane';
   if(ONLINE&&ONLINE.conn&&APP!=='match')setView('match','pvp');
-  if(APP==='match')$('#subtitle').textContent=G.chal?`Challenge: ${G.chal.name}`:G.boss?`Boss: ${G.boss.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
+  if(APP==='match')$('#subtitle').textContent=G.chal?`Challenge: ${G.chal.name}`:G.boss?`Warden: ${G.boss.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
   netSync();
   const one=s=>G.load[s].map((die,d)=>`<div class="lrow"><span>D${d+1}</span><div class="mini" style="--f:${die.length}">${die.map(x=>dieHTML(x,skinOf(s,d))).join('')}</div></div>`).join('');
   const on=!!(ONLINE&&ONLINE.conn);
-  $('#ld-note').textContent=G.chal?'The challenge sets both sides\' faces.':G.boss?'Your solo loadout against the boss\'s dice.':on?'Each player brings their own loadout.':(S.useCustom?'Your custom loadout. ':'Random loadout. ')+(S.mirror?'The CPU uses the same dice.':'The CPU has its own random dice.');
+  $('#ld-note').textContent=G.chal?'The challenge sets both sides\' faces.':G.boss?'Your solo loadout against the warden\'s bones.':on?'Each player brings their own loadout.':(S.useCustom?'Your custom loadout. ':'Random loadout. ')+(S.mirror?'The CPU uses the same bones.':'The CPU has its own random bones.');
   $('#loadout').innerHTML=S.mirror&&!on&&!G.boss?one('p'):`<p style="margin:4px 0;color:var(--you)">Yours</p>${one('p')}<p style="margin:10px 0 4px;color:var(--cpu)">${on||G.boss?NAME.c:'CPU'}</p>${one('c')}`;
 }
 $('#legend').innerHTML=[
@@ -1547,7 +1558,7 @@ $('#legend').innerHTML=[
   [{t:'snuff'},'Snuff: cancels their multiplier in this slot and clears any pending ×2.'],
   [{t:'reverse'},'Reverse: flips the order of their unresolved slots.'],
   [{t:'swap'},'Swap: trades their next two faces.'],
-  [{t:'anchor'},'Anchor: your remaining dice can\'t be moved.'],
+  [{t:'anchor'},'Anchor: your remaining bones can\'t be moved.'],
   [{t:'reroll'},'Reroll: +1 reroll next round. Scores nothing.']
 ].map(([f,t])=>`${dieHTML(f)}<span>${t}</span>`).join('');
 
@@ -1561,7 +1572,7 @@ function showOffer(){
 }
 function showOver(){
   const r=G.result;
-  openModal(`<h2>${uWIN(r.w)} the match</h2><div class="big" style="color:${r.d>0?'var(--you)':'var(--cpu)'}">${r.d>0?'+':''}${r.d} LP</div><p>${r.why==='fold'?`${NAME[oth(r.w)]} ${oth(r.w)==='p'?'folded':'folded'} to the double.`:`Decided after ${G.round} round${G.round>1?'s':''}${G.mult>1?' at ×'+G.mult+' stakes':''}.`}</p><p>Session total: ${sessionLP>0?'+':''}${sessionLP} LP</p><div class="mbtns"><button class="btn you" data-act="new">Rematch</button><button class="btn ghost" data-act="p-cpu">Change dice</button><button class="btn ghost" data-act="m-leave">Back to menu</button></div>`);
+  openModal(`<h2>${uWIN(r.w)} the match</h2><div class="big" style="color:${r.d>0?'var(--you)':'var(--cpu)'}">${r.d>0?'+':''}${r.d} LP</div><p>${r.why==='fold'?`${NAME[oth(r.w)]} ${oth(r.w)==='p'?'folded':'folded'} to the double.`:`Decided after ${G.round} round${G.round>1?'s':''}${G.mult>1?' at ×'+G.mult+' stakes':''}.`}</p><p>Session total: ${sessionLP>0?'+':''}${sessionLP} LP</p><div class="mbtns"><button class="btn you" data-act="new">Rematch</button><button class="btn ghost" data-act="p-cpu">Change bones</button><button class="btn ghost" data-act="m-leave">Back to menu</button></div>`);
 }
 function openSettings(){
   const f=FIELDS.map(x=>{
@@ -1607,37 +1618,37 @@ function openLoadout(){
   ES={skins:E.map((_,i)=>src[i]||'classic'),view:'grid',d:0,f:4,folded:false,cpu:S.mirror?'mirror':'random',msg:'',rot:E.map((_,i)=>({x:-24,y:30+i*24}))};
   renderEditor(true);
 }
-function footHTML(){if(ES.single)return `<div class="lfoot"><div class="mbtns"><button class="btn you" data-act="p-esave">Save die</button><button class="btn ghost" data-act="p-ecancel">Cancel</button><button class="btn ghost" data-act="p-edel" ${inPreset(ES.single)?'disabled title="Remove it from every preset first"':''}>Delete die</button></div>${inPreset(ES.single)?'<p class="estat">This die is in a preset, so it can\'t be deleted.</p>':''}</div>`;return `<div class="lfoot">${ES.msg?`<p class="emsg">${ES.msg}</p>`:''}<div class="mbtns"><button class="btn you" data-eact="start">Save and start a new match</button><button class="btn ghost" data-eact="userandom">Use random loadouts</button><button class="btn ghost" data-act="close">Cancel</button></div></div>`}
+function footHTML(){if(ES.single)return `<div class="lfoot"><div class="mbtns"><button class="btn you" data-act="p-esave">Save bone</button><button class="btn ghost" data-act="p-ecancel">Cancel</button><button class="btn ghost" data-act="p-edel" ${inPreset(ES.single)?'disabled title="Remove it from every preset first"':''}>Delete bone</button></div>${inPreset(ES.single)?'<p class="estat">This bone is in a preset, so it can\'t be deleted.</p>':''}</div>`;return `<div class="lfoot">${ES.msg?`<p class="emsg">${ES.msg}</p>`:''}<div class="mbtns"><button class="btn you" data-eact="start">Save and start a new match</button><button class="btn ghost" data-eact="userandom">Use random loadouts</button><button class="btn ghost" data-act="close">Cancel</button></div></div>`}
 function gridHTML(){
   const pr=presets();
-  return `<div class="lhead"><h2>${ES.solo?'Solo loadout':'Your loadout'}</h2><p>${E.length} dice. Drag a die to turn it, tap it to edit its faces.${ES.solo?' You can only use faces you own. Buy more dice in Packs.':''}</p></div>
-  <div class="dgrid">${E.map((die,d)=>`<div class="dcard"><div class="stage" data-cube="${d}" aria-label="D${d+1}, tap to edit" role="button" tabindex="0">${NOGL?cubeHTML(die,'c3-'+d,'div','','',d):`<canvas class="dc" data-d="${d}" data-edge="76" aria-hidden="true"></canvas>`}</div><b>D${d+1}</b><span class="estat">${stat(die)}</span></div>`).join('')}${E.length<8&&!ES.solo?'<button class="dcard add" data-eact="add"><span>+</span>Add a die<br>(all +1)</button>':''}</div>
+  return `<div class="lhead"><h2>${ES.solo?'Solo loadout':'Your loadout'}</h2><p>${E.length} bones. Drag a bone to turn it, tap it to edit its faces.${ES.solo?' You can only use faces you own. Buy more faces in Packs.':''}</p></div>
+  <div class="dgrid">${E.map((die,d)=>`<div class="dcard"><div class="stage" data-cube="${d}" aria-label="D${d+1}, tap to edit" role="button" tabindex="0">${NOGL?cubeHTML(die,'c3-'+d,'div','','',d):`<canvas class="dc" data-d="${d}" data-edge="76" aria-hidden="true"></canvas>`}</div><b>D${d+1}</b><span class="estat">${stat(die)}</span></div>`).join('')}${E.length<8&&!ES.solo?'<button class="dcard add" data-eact="add"><span>+</span>Add a bone<br>(all +1)</button>':''}</div>
   ${ES.solo?footHTML():`<details class="more"><summary>Saved loadouts and CPU opponent</summary>
-  <h3>Saved loadouts</h3><div class="presets">${pr.map((x,i)=>`<div class="preset"><b>Slot ${i+1}</b><span>${x?(Array.isArray(x)?x:x.dice).length+' dice':'Empty'}</span><button class="mbtn" data-eact="psave" data-d="${i}">Save here</button><button class="mbtn" data-eact="pload" data-d="${i}" ${x?'':'disabled'}>Load</button></div>`).join('')}</div>
+  <h3>Saved loadouts</h3><div class="presets">${pr.map((x,i)=>`<div class="preset"><b>Slot ${i+1}</b><span>${x?(Array.isArray(x)?x:x.dice).length+' bones':'Empty'}</span><button class="mbtn" data-eact="psave" data-d="${i}">Save here</button><button class="mbtn" data-eact="pload" data-d="${i}" ${x?'':'disabled'}>Load</button></div>`).join('')}</div>
   <h3>CPU opponent</h3><select id="e-cpu" aria-label="CPU loadout"><option value="mirror" ${ES.cpu==='mirror'?'selected':''}>Uses the same loadout as you</option><option value="random" ${ES.cpu==='random'?'selected':''}>Gets a random loadout each match</option></select>
-  <div class="mbtns" style="margin:12px 0 8px"><button class="mbtn" data-eact="randall">Randomize all dice</button></div></details>${footHTML()}`}`;
+  <div class="mbtns" style="margin:12px 0 8px"><button class="mbtn" data-eact="randall">Randomize all bones</button></div></details>${footHTML()}`}`;
 }
 function ed1HTML(){
   const d=ES.d,die=E[d],f=die[ES.f],tab=ES.tab||'faces',inp=inPreset(ES.single);
   const pal=palList().map((x,i)=>{const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');
     return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok&&!ES.folded?'':'disabled'} aria-label="${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}${k?`<span class="cnt" aria-hidden="true">${Math.max(0,av)}</span>`:''}</button>`}).join('');
   const skins=[{id:'classic',n:'Classic',t:'Common'}].concat(SKALL.filter(x=>SO.owned[x.id])).map(x=>{const on=(ES.skins[0]||'classic')===x.id;return `<button class="skb ${on?'on':''}" data-eskin="${x.id}" aria-pressed="${on}">${dieHTML({t:'num',v:6},x.id==='classic'?null:{k:x.k,v:x.v})}${x.n}<span class="tier t-${x.t}">${x.id==='classic'?'Free':x.col||x.t}</span></button>`}).join('');
-  return `<div class="ed1top"><button class="btn ghost" data-act="p-ecancel">Cancel</button><label class="dnamef"><span class="sr">Die name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Die ${ES.single}" autocomplete="off"></label><button class="btn you" data-act="p-esave">Save</button></div>
+  return `<div class="ed1top"><button class="btn ghost" data-act="p-ecancel">Cancel</button><label class="dnamef"><span class="sr">Bone name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Bone ${ES.single}" autocomplete="off"></label><button class="btn you" data-act="p-esave">Save</button></div>
   <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
-  <div class="ed1info"><p>${ES.folded?'Drag to turn the die.':`<b>${fname(f)}</b> · ${ptxt(f)}`}</p><button class="mbtn" data-eact="fold">${ES.folded?'Unfold':'Fold'}</button></div>
+  <div class="ed1info"><p>${ES.folded?'Drag to turn the bone.':`<b>${fname(f)}</b> · ${ptxt(f)}`}</p><button class="mbtn" data-eact="fold">${ES.folded?'Unfold':'Fold'}</button></div>
   <div class="ed1tabs" role="tablist" aria-label="Edit"><button role="tab" aria-selected="${tab==='faces'}" data-eact="tab" data-k="faces">Faces</button><button role="tab" aria-selected="${tab==='skin'}" data-eact="tab" data-k="skin">Skin</button></div>
-  <div class="ed1panel" role="tabpanel" style="--pc:${ES.pc||52}px;height:${3*(ES.pc||52)+12+16+46}px">${tab==='faces'?`<div class="pal p6 ${ES.folded?'off':''}" aria-label="Your faces">${pal}</div><p class="ed1hint">${ES.msg?`<b class="warn">${ES.msg}</b>`:ES.folded?'Unfold the die to change its faces.':'Tap a face on the die, then a face here. Or drag faces where you want them.'}</p>`:`<div class="skins ed1sk">${skins}</div>`}</div>
-  <div class="ed1foot"><button class="mbtn" data-act="p-edel" ${inp?'disabled':''}>Delete die</button>${inp?'<span>It\'s in a preset, so it can\'t be deleted.</span>':''}</div>`;
+  <div class="ed1panel" role="tabpanel" style="--pc:${ES.pc||52}px;height:${3*(ES.pc||52)+12+16+46}px">${tab==='faces'?`<div class="pal p6 ${ES.folded?'off':''}" aria-label="Your faces">${pal}</div><p class="ed1hint">${ES.msg?`<b class="warn">${ES.msg}</b>`:ES.folded?'Unfold the bone to change its faces.':'Tap a face on the bone, then a face here. Or drag faces where you want them.'}</p>`:`<div class="skins ed1sk">${skins}</div>`}</div>
+  <div class="ed1foot"><button class="mbtn" data-act="p-edel" ${inp?'disabled':''}>Delete bone</button>${inp?'<span>It\'s in a preset, so it can\'t be deleted.</span>':''}</div>`;
 }
 function editHTML(){
   if(ES.single)return ed1HTML();
   const d=ES.d,die=E[d],f=die[ES.f];
-  return `<div class="lhead">${ES.single?`<label class="dnamef"><span>Name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Die ${ES.single}" autocomplete="off"></label>`:`<button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button>`}</div>
+  return `<div class="lhead">${ES.single?`<label class="dnamef"><span>Name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Bone ${ES.single}" autocomplete="off"></label>`:`<button class="mbtn" data-eact="back">‹ All bones</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous bone">‹</button><button class="mbtn" data-eact="next" aria-label="Next bone">›</button>`}</div>
   <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
   ${ES.folded?'':'<p class="swaph">Drag to swap faces, or drag one up from below.</p>'}<p class="esel">${ES.folded?'Drag to turn the die. Unfold it to edit.':'Replace with:'}</p>
   <div class="pal" aria-label="Face picker" ${ES.folded?'hidden':''}>${palList().map((x,i)=>{if(!ES.solo)return `<button class="eface" data-pal="${i}" aria-label="Set to ${fname(x)}">${dieHTML(x,edSkin(ES.d))}</button>`;const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok?'':'disabled'} aria-label="Set to ${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}<span class="cnt">${k?Math.max(0,av)+' left':'free'}</span></button>`}).join('')}</div>${ES.solo?`<p class="estat" style="text-align:center">${fname(f)}: ${ptxt(f)}</p>`:''}
   <h3 style="text-align:center;margin:16px 0 0">Skin</h3><div class="skins" role="group" aria-label="Skin">${ES.single?[{id:'classic',n:'Classic',t:'Common'}].concat(SKALL.filter(x=>SO.owned[x.id])).map(x=>{const on=(ES.skins[0]||'classic')===x.id;return `<button class="skb ${on?'on':''}" data-eskin="${x.id}" aria-pressed="${on}">${dieHTML({t:'num',v:6},x.id==='classic'?null:{k:x.k,v:x.v})}${x.n}<span class="tier t-${x.t}">${x.id==='classic'?'Free':x.col||x.t}</span></button>`}).join(''):SKINS.map(([k,n,t])=>{const on=normSkin(ES.skins[d]||'classic')===k;return `<button class="skb ${on?'on':''}" data-eskin="${k}" aria-pressed="${on}">${dieHTML({t:'num',v:6},k==='classic'?null:{k,v:d%3})}${n}<span class="tier t-${t}">${t}</span></button>`}).join('')}</div>${ES.single?'<p class="estat" style="text-align:center;margin:0">Buy more skins in the Shop.</p>':''}${ES.single?'':'<p class="estat" style="text-align:center;margin:0">Epic and Legendary skins animate when you hover over or select a die.</p>'}
-  <div class="mbtns"><button class="mbtn" data-eact="fold">${ES.folded?'Unfold to edit':'Fold into a cube'}</button>${ES.solo?'':`<button class="mbtn" data-eact="rand">Randomize this die</button><button class="mbtn" data-eact="del" ${E.length<=3?'disabled':''}>Remove this die</button>`}</div>
+  <div class="mbtns"><button class="mbtn" data-eact="fold">${ES.folded?'Unfold to edit':'Fold into a cube'}</button>${ES.solo?'':`<button class="mbtn" data-eact="rand">Randomize this bone</button><button class="mbtn" data-eact="del" ${E.length<=3?'disabled':''}>Remove this bone</button>`}</div>
   <p class="estat" style="text-align:center">${stat(die).replace('<br>',' · ')}</p>${footHTML()}`;
 }
 function applyNet(){
@@ -1687,6 +1698,8 @@ col*=1.-edge*.18;col+=edge*dif*.08;
 gl_FragColor=vec4(clamp(col,0.,1.)*cov,cov);}`;
 
 let dgl=null,dLoop=0,NOGL=false;const dTex={};
+// face textures drawn before the gothic font arrived are redrawn once it has loaded
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in dTex)delete dTex[k];XS.clear()});
 function dInit(){
   const c=document.createElement('canvas');c.width=c.height=8;
   const gl=c.getContext('webgl',{preserveDrawingBuffer:true,premultipliedAlpha:true,alpha:true,antialias:false});if(!gl)throw 0;
@@ -1698,7 +1711,7 @@ function dInit(){
   const U={};['uRes','uR','uView','uPow','uSpec','uMetal','uTex'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
   dgl={c,gl,U};
 }
-const FAMBG={num:'#f6ecdb',mult2:'#e6b450',total2:'#e6b450',blank:'#e9dcc6'},FAMINK={num:'#2b1a14',mult2:'#3a2200',total2:'#3a2200',blank:'#a08878'};
+const FAMBG={num:'#e8dcc2',mult2:'#8e0f19',total2:'#8e0f19',blank:'#d8caa8'},FAMINK={num:'#7a0d14',mult2:'#f4ead4',total2:'#f4ead4',blank:'#8a7658'};
 const ABC={lock:'#a9bbff',steal:'#ff9b7a',shield:'#5fd8c8',snuff:'#d4a8ff',reverse:'#f5e663',swap:'#9cf07a',anchor:'#cfd3e0',reroll:'#ffb35c'};
 const skImgs={};
 function skImg(k,v){const key=k+'-'+v+'-u';skCls(k,v,1);const r=skDone[key];if(!r||!r.url)return null;
@@ -1709,7 +1722,7 @@ function drawFace(x,X,Y,S,f,sk){
     const r=skDone[sk.k+'-'+sk.v]||{};ink=r.ink==='d'?'#1d1020':'#fff6ec';
     if(r.ink==='h'){x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=S*.05}else if(r.ink==='d'){x.shadowColor='rgba(255,255,255,.35)';x.shadowBlur=S*.02}}
   else{x.fillStyle=ab?'#262b36':FAMBG[t];x.fillRect(X,Y,S,S);ink=ab?ABC[t]:FAMINK[t]}
-  x.fillStyle=ink;x.strokeStyle=ink;x.textAlign='center';x.textBaseline='middle';const cx=X+S/2,cy=Y+S/2,F='Rubik, system-ui, sans-serif';
+  x.fillStyle=ink;x.strokeStyle=ink;x.textAlign='center';x.textBaseline='middle';const cx=X+S/2,cy=Y+S/2,F="'Grenze Gotisch', Georgia, serif";
   if(t==='num'){x.font=`800 ${S*.5}px ${F}`;x.fillText(String(f.v),cx,cy+S*.03)}
   else if(t==='blank'){x.font=`800 ${S*.5}px ${F}`;x.fillText('?',cx,cy+S*.03)}
   else if(t==='mult2'||t==='total2'){x.font=`800 ${S*.34}px ${F}`;x.fillText('×2',cx,cy-S*.06);x.font=`600 ${S*.13}px ${F}`;x.fillText(t==='mult2'?'next':'total',cx,cy+S*.22)}
@@ -2003,14 +2016,14 @@ const SKCOL={swirl:[['Teal and coral','#1f8a93'],['Crimson and cobalt','#b3243a'
 const SKV=SKINS.filter(s=>s[0]!=='classic').flatMap(([k,n,t])=>[0,1,2].map(v=>({id:k+'-'+v,k,v,n,t,price:SKPRICE[t],col:SKCOL[k][v][0],sw:SKCOL[k][v][1],set:'starter'})));
 const XV=XS.SETS.flatMap(set=>set.skins.map(s=>({id:'x'+s.id,k:'x'+s.id,v:0,n:s.cls,sub:s.name,t:s.tier,price:SKPRICE[s.tier],set:set.id})));
 const SKALL=SKV.concat(XV),SKBY=Object.fromEntries(SKALL.map(s=>[s.id,s]));
-const SETBLURB={starter:'Resin, metal and glitter. Each skin comes in three colors.',classes:'Ten fantasy class dice with carved relief and a little battle wear.',gems:'Polished stones you can see into.',cosmos:'Planets, a star, a black hole and a meteorite.'};
+const SETBLURB={starter:'Resin, metal and glitter. Each skin comes in three colors.',classes:'Ten fantasy class bones with carved relief and a little battle wear.',gems:'Polished stones you can see into.',cosmos:'Planets, a star, a black hole and a meteorite.'};
 // the shop sells items; an item with several colors is one card, and its colors are picked on the item page
 const SHOP=[{id:'starter',name:'Starter set',items:SKINS.filter(s=>s[0]!=='classic').map(([k,n,t])=>({key:k,n,t,vars:SKV.filter(x=>x.k===k)}))}]
   .concat(XS.SETS.map(set=>({id:set.id,name:set.name+' set',items:set.skins.map(s=>({key:'x'+s.id,n:s.cls,sub:s.name,t:s.tier,vars:[SKBY['x'+s.id]]}))})));
 const PTXT={num:'Adds its value, times a pending ×2.',mult2:'Your next number counts double. Does not stack.',total2:'Doubles your running total.',
  lock:'Cancels the opponent\'s face in the same slot.',steal:'Takes the opponent\'s face in the same slot and plays it for you.',shield:'This slot and your next one can\'t be hit by Lock, Steal or Snuff.',
  snuff:'Cancels the opponent\'s multiplier in the same slot and clears their pending ×2.',reverse:'Flips the order of the opponent\'s remaining slots.',swap:'Trades the opponent\'s next two faces.',
- anchor:'Your remaining dice can\'t be moved by Reverse or Swap.',reroll:'+1 reroll next round.',blank:'Empty face. Scores nothing.'};
+ anchor:'Your remaining bones can\'t be moved by Reverse or Swap.',reroll:'+1 reroll next round.',blank:'Empty face. Scores nothing.'};
 const ptxt=f=>PTXT[f.t]||'';
 const isAbil=f=>f&&f.t!=='num'&&f.t!=='mult2'&&f.t!=='total2';
 
@@ -2018,7 +2031,7 @@ function freshSO(){
   const die=id=>({id,faces:[1,2,3,4,5,6].map(v=>({t:'num',v})),skin:'classic'});
   const dice=[1,2,3,4,5].map(die);
   return {v:2,points:0,dust:0,inv:{n1:5,n2:5,n3:5,n4:5,n5:5,n6:5},dice,nextId:6,
-    presets:[{id:1,name:'Points',dice:[1,2,3,4,5]},{id:2,name:'Battle',dice:[1,2,3,4,5]}],ptsPreset:1,batPreset:2,nextPreset:3,
+    presets:[{id:1,name:'Souls',dice:[1,2,3,4,5]},{id:2,name:'Battle',dice:[1,2,3,4,5]}],ptsPreset:1,batPreset:2,nextPreset:3,
     owned:{},pity:0,rolls:0,best:0,day:'',dayRolls:0,boss:{},chal:{},packs:0};
 }
 function loadSO(){
@@ -2041,7 +2054,7 @@ const inPreset=id=>SO.presets.some(p=>p.dice.includes(id));
 const today=()=>new Date().toISOString().slice(0,10);
 function dailyLeft(){if(SO.day!==today()){SO.day=today();SO.dayRolls=0}return Math.max(0,DAILY-SO.dayRolls)}
 const skinOfDie=(die,i)=>skParse(die&&die.skin,i||0);
-const dname=d=>d&&d.name?d.name:'Die '+(d?d.id:'');
+const dname=d=>d&&d.name?d.name:'Bone '+(d?d.id:'');
 const presetDice=p=>p.dice.map(id=>dieById(id)).filter(Boolean);
 
 /* ---------- points rolling: only numbers and multipliers score; the game arranges the best order ---------- */
@@ -2064,7 +2077,7 @@ try{const t=localStorage.getItem('rb-tab');if(['roll','load','shop','craft','bat
 function ptsRoll(){
   if(anim||PR.phase==='rolling')return;
   const dice=presetDice(preById(SO.ptsPreset));
-  if(dice.length<5){PR.msg='This preset needs 5 dice. Fill it in the Loadout tab.';renderApp();return}
+  if(dice.length<5){PR.msg='This preset needs 5 bones. Fill it in the Loadout tab.';renderApp();return}
   PR.msg='';PR.dice=dice.map(d=>d.id);PR.faces=dice.map(d=>d.faces[rint(d.faces.length)]);PR.order=[0,1,2,3,4];PR.res=null;PR.phase='rolling';renderApp();
   const items=PR.order.map((d,i)=>({el:document.getElementById('pd-'+i),die:dice[d].faces,f:PR.faces[d],sk:skinOfDie(dice[d],d)}));
   tumble(items,720,()=>{
@@ -2095,6 +2108,16 @@ function tumble(items,dur,done){
 
 /* ---------- screens ---------- */
 const presetOpts=sel=>SO.presets.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX'],ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth'];
+// you climb from the outermost ring up; each warden you beat lifts you one ring closer to the surface
+function ringNow(){const i=BOSSES.findIndex(b=>!SO.boss[b.id]);return i<0?BOSSES.length:i}
+function ringHTML(){
+  const i=ringNow(),n=BOSSES.length,esc=i>=n,num=n-i,b=BOSSES[i];
+  const rings=Array.from({length:n},(_,k)=>{const sz=100-k*14,cur=!esc&&k===n-num,done=k<i;return `<span class="rg ${cur?'cur':done?'done':''}" style="--sz:${sz}%"></span>`}).join('');
+  return `<div class="rring"><div class="remb" role="img" aria-label="${esc?'Escaped':'Ring '+num+' of '+n}">${rings}<b>${esc?'☩':ROMAN[num-1]}</b></div>
+  <div class="rtxt">${esc?`<small>The surface</small><h2>You escaped</h2><p>Keep casting for souls, or fight the wardens again.</p>`:`<small>The ${ORD[num-1]} ring</small><h2>${b.ring}</h2><p>${esc?'':b.name} bars the way up.</p>`}</div>
+  ${esc?'':`<button class="btn ghost sm" data-act="p-boss" data-k="${b.id}">Fight</button>`}</div>`;
+}
 function rollView(){
   const p=preById(SO.ptsPreset),dice=presetDice(p),ph=PR.phase,dl=dailyLeft();
   const lane=[0,1,2,3,4].map(i=>{
@@ -2102,48 +2125,49 @@ function rollView(){
     const f=ph==='ready'||!PR.faces.length?{t:'blank'}:PR.faces[di],o=ph==='scored'&&PR.res?PR.res.out[i]:null;
     return `<div class="pslot" id="pd-${i}" data-pd="${di}">${dieHTML(f,skinOfDie(die,di))}${o?`<span class="res ${o.k}">${o.x}</span>`:''}</div>`}).join('');
   const l=PR.last;
-  return `<div class="rtop"><label class="psel">Rolling with <select id="pts-preset" aria-label="Preset for points rolling">${presetOpts(p.id)}</select></label><span class="rbonus ${dl?'on':''}">${dl?`×2 return bonus: ${dl} rolls left`:'Return bonus used today'}</span></div>
+  return `${ringHTML()}
+  <div class="rtop"><label class="psel">Casting with <select id="pts-preset" aria-label="Preset for casting">${presetOpts(p.id)}</select></label><span class="rbonus ${dl?'on':''}">${dl?`Daily tithe: souls ×2 for ${dl} more casts`:'Daily tithe paid'}</span></div>
   <div class="table rtable"><div class="pfloat" id="p-float" aria-hidden="true"></div>
   <div class="lane plane" id="pl" style="--n:5">${lane}</div>
-  <div class="rres" aria-live="polite">${PR.msg?`<span class="warn">${PR.msg}</span>`:ph==='scored'?`Scored <b>${l.total}</b>${l.bonus?' ×2 bonus':''} = <b class="gold">+${l.pts} points</b>`:ph==='rolling'?'Rolling…':'Tap Roll or press Space.'}</div>
-  <div class="rollwrap"><button class="btn roll" data-act="p-roll" ${ph==='rolling'?'disabled':''}>Roll</button></div>
+  <div class="rres" aria-live="polite">${PR.msg?`<span class="warn">${PR.msg}</span>`:ph==='scored'?`<span class="rsc">+${l.pts}</span> souls claimed${l.bonus?' (tithe ×2)':''}`:ph==='rolling'?'The bones fall…':'Tap Cast the bones, or press Space.'}</div>
+  <div class="rollwrap"><button class="btn roll" data-act="p-roll" ${ph==='rolling'?'disabled':''}>Cast the bones</button></div>
   <p class="shist">${PR.hist.length?'Last: '+PR.hist.map(h=>'+'+h).join(' '):'&nbsp;'}</p></div>
-  <p class="rnote">Only numbers, ×2 Next and ×2 Total score here; abilities work in battles. The game always arranges the best order for you. Best roll ${SO.best} · ${SO.rolls.toLocaleString()} rolls.</p>`;
+  <p class="rnote">Only numbers and ×2 faces count when casting; abilities work in battles. Best cast ${SO.best} · ${SO.rolls.toLocaleString()} ${SO.rolls===1?'cast':'casts'}.</p>`;
 }
 function dieCard(die,extra=''){return `<span class="dmini">${die.faces.map(f=>dieHTML(f,skinOfDie(die,die.id))).join('')}</span>${extra}`}
 function presetPanel(ctx){
   const p=preById(SL.preset||(ctx==='prep'?SO.batPreset:SO.ptsPreset));SL.preset=p.id;
   const n=presetDice(p).length;
-  const chips=SO.presets.map(x=>`<button class="pchip ${x.id===p.id?'on':''}" data-act="p-pick" data-k="${x.id}" aria-pressed="${x.id===p.id}">${esc(x.name)}${x.id===SO.ptsPreset?' <i>· rolling</i>':''}</button>`).join('');
+  const chips=SO.presets.map(x=>`<button class="pchip ${x.id===p.id?'on':''}" data-act="p-pick" data-k="${x.id}" aria-pressed="${x.id===p.id}">${esc(x.name)}${x.id===SO.ptsPreset?' <i>· casting</i>':''}</button>`).join('');
   const chk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
   const list=SO.dice.map(d=>{const on=p.dice.includes(d.id);
     return `<button class="dcardm ${on?'inp':''}" data-act="p-die" data-k="${d.id}" aria-pressed="${on}" aria-label="${esc(dname(d))}${on?', picked':''}" aria-describedby="hold-hint">${dieCard(d,`<span class="dtag"><span class="dn">${esc(dname(d))}</span></span>`)}${on?`<i class="pbadge">${chk}</i>`:''}<i class="hring" aria-hidden="true"></i></button>`}).join('');
   return `<div class="pbar" role="group" aria-label="Presets">${chips}<button class="pchip add" data-act="p-new" aria-label="New preset">+ New</button><button class="pchip more" data-act="p-more" aria-expanded="${!!SL.more}" aria-label="Preset actions">···</button></div>
-  ${SL.more?`<div class="pacts"><button class="mbtn" data-act="p-ren">Rename</button><button class="mbtn" data-act="p-del" ${SO.presets.length>1?'':'disabled'}>Delete</button>${ctx==='load'?`<button class="mbtn" data-act="p-points" ${p.id===SO.ptsPreset?'disabled':''}>${p.id===SO.ptsPreset?'Used for points':'Use for points'}</button>`:''}</div>`:''}
+  ${SL.more?`<div class="pacts"><button class="mbtn" data-act="p-ren">Rename</button><button class="mbtn" data-act="p-del" ${SO.presets.length>1?'':'disabled'}>Delete</button>${ctx==='load'?`<button class="mbtn" data-act="p-points" ${p.id===SO.ptsPreset?'disabled':''}>${p.id===SO.ptsPreset?'Used for souls':'Use for souls'}</button>`:''}</div>`:''}
   <div class="lstat"><b>${n} of 5 picked for ${esc(p.name)}</b><span id="hold-hint" class="${SL.msg?'warn':''}">${SL.msg||'Tap to pick · Hold to edit'}</span></div>
-  <div class="dlist">${list}<button class="dcardm newd" data-act="p-newdie"><span>+</span>New die</button></div>`;
+  <div class="dlist">${list}<button class="dcardm newd" data-act="p-newdie"><span>+</span>New bone</button></div>`;
 }
 function loadView(){return presetPanel('load')}
 function shopView(){
-  const sub=SUB.shop,seg=`<nav class="seg" role="tablist">${[['packs','Face packs'],['skins','Dice skins']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
+  const sub=SUB.shop,seg=`<nav class="seg" role="tablist">${[['packs','Face packs'],['skins','Bone skins']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
   if(sub==='packs'){const left=PITY-SO.pity;
     return seg+`<div class="pity"><span><b>Epic guarantee</b> · ${left<=1?'next pack':`within ${left} packs`}</span><div class="bar"><b style="width:${SO.pity/PITY*100}%"></b></div></div>
     <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pk p-${k}"><div><h3>${p.n} pack</h3><p><span class="t-Common">${p.o.C}%</span> · <span class="t-Rare">${p.o.R}%</span> · <span class="t-Epic">${p.o.E}%</span> per face</p></div><button class="btn you" data-act="p-pack" data-k="${k}" ${SO.points>=p.p?'':'disabled'}>${p.p.toLocaleString()}</button></div>`).join('')}</div>
-    <p class="hint">Each pack shows 3 faces. Keep 1; the others become dust.</p>`}
+    <p class="hint">Each pack shows 3 faces. Keep 1; the others crumble to ash.</p>`}
   if(sub==='skins')return seg+`<div class="skgrid sets">${SHOP.map(set=>{const all=set.items.flatMap(it=>it.vars),own=all.filter(v=>SO.owned[v.id]).length;
     return `<section class="skset" aria-label="${set.name}"><div class="skhead"><h3>${set.name}</h3><span>${own} of ${all.length} owned</span></div><p class="skblurb">${SETBLURB[set.id]}</p><div class="skitems">${set.items.map(it=>{const o=it.vars.filter(v=>SO.owned[v.id]),show=o[0]||it.vars[0],done=o.length===it.vars.length;
-      return `<button class="skc" data-act="p-skitem" data-k="${it.key}" aria-label="${it.n}, ${it.t}${it.vars.length>1?', '+it.vars.length+' colors':''}${done?', owned':''}">${dieHTML({t:'num',v:6},{k:show.k,v:show.v})}<b>${it.n}</b><span class="tier t-${it.t}">${it.t}</span>${it.vars.length>1?`<span class="sw">${it.vars.map(v=>`<i style="background:${v.sw}" class="${SO.owned[v.id]?'own':''}"></i>`).join('')}</span>`:''}<span class="${done?'owned':o.length?'part':'pr'}">${done?'Owned':o.length?`${o.length} of ${it.vars.length} owned`:it.vars[0].price.toLocaleString()}</span></button>`}).join('')}</div></section>`}).join('')}<p class="hint">Tap a skin to see it in 3D and pick a color. Put skins on dice in the Loadout tab. Skins are cosmetic.</p></div>`;
+      return `<button class="skc" data-act="p-skitem" data-k="${it.key}" aria-label="${it.n}, ${it.t}${it.vars.length>1?', '+it.vars.length+' colors':''}${done?', owned':''}">${dieHTML({t:'num',v:6},{k:show.k,v:show.v})}<b>${it.n}</b><span class="tier t-${it.t}">${it.t}</span>${it.vars.length>1?`<span class="sw">${it.vars.map(v=>`<i style="background:${v.sw}" class="${SO.owned[v.id]?'own':''}"></i>`).join('')}</span>`:''}<span class="${done?'owned':o.length?'part':'pr'}">${done?'Owned':o.length?`${o.length} of ${it.vars.length} owned`:it.vars[0].price.toLocaleString()}</span></button>`}).join('')}</div></section>`}).join('')}<p class="hint">Tap a skin to see it in 3D and pick a color. Put skins on bones in the Loadout tab. Skins are cosmetic.</p></div>`;
   return seg+craftView()}
 function craftView(){
-  return `<p class="hint chint">Break spare faces into dust, then spend dust to craft the faces you want.</p><div class="clist">${FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,sp=spare(k);
-    return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)} <span class="tier t-${RNAME[r]}">${RNAME[r]}</span></b><span class="cown">Own ${own} · spare ${sp}</span></div><div class="cbtns"><button class="mbtn" data-act="p-craft" data-k="${k}" ${SO.dust>=CRAFT[r]?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="p-break" data-k="${k}" ${sp>0?'':'disabled'}>+${DUSTV[r]} dust</button></div></div>`}).join('')}</div>`;
+  return `<p class="hint chint">Burn spare faces to ash, then spend ash to craft the faces you want.</p><div class="clist">${FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,sp=spare(k);
+    return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)} <span class="tier t-${RNAME[r]}">${RNAME[r]}</span></b><span class="cown">Own ${own} · spare ${sp}</span></div><div class="cbtns"><button class="mbtn" data-act="p-craft" data-k="${k}" ${SO.dust>=CRAFT[r]?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="p-break" data-k="${k}" ${sp>0?'':'disabled'}>+${DUSTV[r]} ash</button></div></div>`}).join('')}</div>`;
 }
 const BOSSES=[
-  {id:'pip',name:'Pip the Pickpocket',hp:30,you:40,skin:'swirl-1',pts:300,pack:'bronze',desc:'Steals your best faces.',dice:['n2 n3 steal n4 steal n2','n3 steal n3 n4 n2 n5','n1 n4 n4 steal n3 n2']},
-  {id:'warden',name:'Warden Ironhide',hp:45,you:40,skin:'metal-0',pts:600,pack:'silver',desc:'Locks your slots and hides behind shields.',dice:['n4 lock n4 shield n5 n3','shield n4 n5 lock n3 n4','n5 n4 lock n4 n5 shield']},
-  {id:'fortune',name:'Madame Fortune',hp:55,you:40,skin:'gem-1',pts:900,pack:'silver',desc:'Stacks multipliers. Snuff them.',dice:['mult2 n4 n5 total2 n3 n6','n5 mult2 n4 n6 mult2 n3','total2 n3 n5 mult2 n4 n6']},
-  {id:'trick',name:'The Trickster',hp:60,you:40,skin:'galaxy-2',pts:1200,pack:'gold',desc:'Flips and trades your lane. Anchor down.',dice:['reverse n4 n5 swap n4 n6','swap n5 n4 reverse n6 n3','n5 anchor n6 swap n4 snuff']},
-  {id:'wyrm',name:'Ember Wyrm',hp:80,you:40,skin:'ember-0',pts:2000,pack:'gold',desc:'Huge numbers and doubled totals.',dice:['n6 n5 total2 n6 snuff n5','n6 lock n6 n5 total2 n6','n5 n6 n6 mult2 n5 lock']}
+  {id:'pip',name:'Pilfer the Imp',ring:'The Pit of Thieves',hp:30,you:40,skin:'swirl-1',pts:300,pack:'bronze',desc:'Steals your best faces.',dice:['n2 n3 steal n4 steal n2','n3 steal n3 n4 n2 n5','n1 n4 n4 steal n3 n2']},
+  {id:'warden',name:'The Iron Gaoler',ring:'The Iron Gaol',hp:45,you:40,skin:'metal-0',pts:600,pack:'silver',desc:'Locks your slots and hides behind shields.',dice:['n4 lock n4 shield n5 n3','shield n4 n5 lock n3 n4','n5 n4 lock n4 n5 shield']},
+  {id:'fortune',name:'Mammon\'s Croupier',ring:'The Gambling Hell',hp:55,you:40,skin:'gem-1',pts:900,pack:'silver',desc:'Stacks multipliers. Snuff them.',dice:['mult2 n4 n5 total2 n3 n6','n5 mult2 n4 n6 mult2 n3','total2 n3 n5 mult2 n4 n6']},
+  {id:'trick',name:'The Deceiver',ring:'The Hall of Mirrors',hp:60,you:40,skin:'galaxy-2',pts:1200,pack:'gold',desc:'Flips and trades your lane. Anchor down.',dice:['reverse n4 n5 swap n4 n6','swap n5 n4 reverse n6 n3','n5 anchor n6 swap n4 snuff']},
+  {id:'wyrm',name:'The Ember Wyrm',ring:'The Burning Gate',hp:80,you:40,skin:'ember-0',pts:2000,pack:'gold',desc:'Huge numbers and doubled totals.',dice:['n6 n5 total2 n6 snuff n5','n6 lock n6 n5 total2 n6','n5 n6 n6 mult2 n5 lock']}
 ];
 const bossDice=b=>b.dice.map(s=>s.split(' ').map(fromKey));
 // challenges: fixed puzzles. The bot's lane is set; you hold five rolled faces and must deal the damage in one round.
@@ -2152,17 +2176,17 @@ const CHALS=[
   {id:'c2',name:'Turnabout',bot:'n5 n5 n1 mult2 total2',you:'reverse n6 n5 n4 mult2',first:'p',hp:4,hint:'Its ×2 Total comes last. What if it came first?'},
   {id:'c3',name:'Pickpocket',bot:'n2 total2 n5 n1 n6',you:'steal n3 n2 n4 mult2',first:'p',hp:11,hint:'Steal is worth more when your ×2 Next is waiting.'},
   {id:'c4',name:'Shield wall',bot:'lock n3 lock n4 n2',you:'shield n6 total2 n5 n4',first:'c',hp:13,hint:'Shield covers its own slot and the next one.'},
-  {id:'c5',name:'Anchor point',bot:'n3 swap reverse n4 n4',you:'anchor n6 mult2 n5 total2',first:'c',hp:23,hint:'Its Swap and Reverse only move dice after them.'},
+  {id:'c5',name:'Anchor point',bot:'n3 swap reverse n4 n4',you:'anchor n6 mult2 n5 total2',first:'c',hp:23,hint:'Its Swap and Reverse only move bones after them.'},
   {id:'c6',name:'Switcheroo',bot:'n6 mult2 n5 total2 n1',you:'swap n6 n5 mult2 lock',first:'p',hp:6,hint:'Swap trades its next two faces. Lock can take care of what is left.'},
   {id:'c7',name:'Double trouble',bot:'n5 mult2 n6 n2 total2',you:'mult2 steal n6 total2 lock',first:'c',hp:39,hint:'Steal its ×2 Total, and save your own for last.'}
 ];
 const chalFaces=s=>s.split(' ').map(fromKey);
 function battleView(){
-  const sub=SUB.battle,seg=`<nav class="seg" role="tablist">${[['boss','Bosses'],['chal','Challenges'],['pvp','PvP']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
+  const sub=SUB.battle,seg=`<nav class="seg" role="tablist">${[['boss','Wardens'],['chal','Challenges'],['pvp','PvP']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
   if(sub==='boss')return seg+`<div class="blist">${BOSSES.map((b,i)=>{const wins=SO.boss[b.id]||0,open=i===0||SO.boss[BOSSES[i-1].id];
-    return `<div class="bc boss ${open?'':'lockd'}"><span class="bdice">${bossDice(b).slice(0,3).map((die,d)=>dieHTML(die[d],skParse(b.skin,d))).join('')}</span><div class="binfo"><b>${b.name}</b><span>${b.desc} ${b.hp} HP vs your ${b.you}.</span><span class="gold">${wins?`Beaten ${wins}× · ${Math.round(b.pts/2)} pts`:`${b.pts} pts + ${PACKS[b.pack].n} pack`}</span></div><button class="btn you" data-act="p-boss" data-k="${b.id}" ${open?'':'disabled'}>${open?'Fight':'Locked'}</button></div>`}).join('')}</div>`;
+    return `<div class="bc boss ${open?'':'lockd'}"><span class="bdice">${bossDice(b).slice(0,3).map((die,d)=>dieHTML(die[d],skParse(b.skin,d))).join('')}</span><div class="binfo"><b>${b.name}</b><span>${b.desc} ${b.hp} HP vs your ${b.you}.</span><span class="gold">${wins?`Beaten ${wins}× · ${Math.round(b.pts/2)} souls`:`${b.pts} souls + ${PACKS[b.pack].n} pack`}</span></div><button class="btn you" data-act="p-boss" data-k="${b.id}" ${open?'':'disabled'}>${open?'Fight':'Locked'}</button></div>`}).join('')}</div>`;
   if(sub==='chal')return seg+`<p class="hint">Puzzles: the bot's lane is set and you hold five faces. Place them to deal the damage in one round.</p><div class="blist">${CHALS.map((c,i)=>{const done=SO.chal[c.id];
-    return `<div class="bc"><span class="cnum ${done?'done':''}">${done?'✓':i+1}</span><div class="binfo"><b>${c.name}</b><span>Deal ${c.hp} damage · ${'●'.repeat(1+Math.floor(i/2))}${'○'.repeat(4-Math.floor(i/2))}</span><span class="gold">${done?'Solved':`${100+i*50} pts + ${20+i*10} dust`}</span></div><button class="btn you" data-act="p-chal" data-k="${c.id}">${done?'Replay':'Play'}</button></div>`}).join('')}</div>`;
+    return `<div class="bc"><span class="cnum ${done?'done':''}">${done?'✓':i+1}</span><div class="binfo"><b>${c.name}</b><span>Deal ${c.hp} damage · ${'●'.repeat(1+Math.floor(i/2))}${'○'.repeat(4-Math.floor(i/2))}</span><span class="gold">${done?'Solved':`${100+i*50} souls + ${20+i*10} ash`}</span></div><button class="btn you" data-act="p-chal" data-k="${c.id}">${done?'Replay':'Play'}</button></div>`}).join('')}</div>`;
   return seg+`<div class="pvpm"><div class="bc"><div class="binfo"><b>Play the CPU</b><span>Full PvP rules: snake placement, rerolls, ×2 stakes, ${S.hp} HP each.</span></div><button class="btn you" data-act="p-cpu">Play</button></div>
   <div class="bc"><div class="binfo"><b>Play online</b><span>Host or join a live match with a friend's code.</span></div><button class="btn you" data-act="p-online">Play</button></div>
   <div class="bc"><div class="binfo"><b>Rules settings</b><span>HP, rerolls, the double, CPU difficulty.</span></div><button class="btn ghost" data-act="settings">Open</button></div></div>`;
@@ -2208,7 +2232,7 @@ function presetClick(a,t){
     if(Date.now()-HOLD.fired<700)return;
     const at=p.dice.indexOf(id);
     if(at>=0)p.dice[at]=null;
-    else{let k=p.dice.findIndex(x=>!dieById(x));if(k<0&&p.dice.length<5)k=p.dice.length;if(k<0)SL.msg='All 5 picked. Tap a picked die to drop it.';else p.dice[k]=id}
+    else{let k=p.dice.findIndex(x=>!dieById(x));if(k<0&&p.dice.length<5)k=p.dice.length;if(k<0)SL.msg='All 5 picked. Tap a picked bone to drop it.';else p.dice[k]=id}
     saveSO()}
   else if(a==='p-new'){const np={id:SO.nextPreset++,name:'Preset '+SO.nextPreset,dice:p.dice.slice()};np.name='Preset '+(SO.presets.length+1);SO.presets.push(np);SL.preset=np.id;saveSO()}
   else if(a==='p-del'){if(SO.presets.length<2)return;SO.presets=SO.presets.filter(x=>x.id!==p.id);if(SO.ptsPreset===p.id)SO.ptsPreset=SO.presets[0].id;if(SO.batPreset===p.id)SO.batPreset=SO.presets[0].id;SL.preset=SO.presets[0].id;saveSO()}
@@ -2225,10 +2249,10 @@ function openItem(key,i){const r=itemOf(key);if(!r)return;if(i==null){const o=r.
   SKI={key,i,rot:{x:-22,y:32},drag:null};renderItem();startItemLoop()}
 function renderItem(){
   const {it,set}=itemOf(SKI.key),c=it.vars[SKI.i],own=!!SO.owned[c.id],short=c.price-SO.points;
-  openModal(`<div class="item"><p class="iset">${set.name}</p><div class="istage"><canvas id="itemcv" aria-label="${it.n} die. Drag to turn it." role="img"></canvas><div class="ifall" hidden>${dieHTML({t:'num',v:6},{k:c.k,v:c.v})}</div></div>
+  openModal(`<div class="item"><p class="iset">${set.name}</p><div class="istage"><canvas id="itemcv" aria-label="${it.n} bone. Drag to turn it." role="img"></canvas><div class="ifall" hidden>${dieHTML({t:'num',v:6},{k:c.k,v:c.v})}</div></div>
   <h2>${it.n}</h2>${it.sub?`<p class="isub">${it.sub}</p>`:''}<span class="tier t-${it.t}">${it.t}</span>
   ${it.vars.length>1?`<p class="icol">Color: <b>${c.col}</b></p><div class="iswatches" role="radiogroup" aria-label="Color">${it.vars.map((x,i)=>`<button class="isw ${i===SKI.i?'on':''}" role="radio" aria-checked="${i===SKI.i}" data-act="p-skcol" data-k="${i}" aria-label="${x.col}${SO.owned[x.id]?', owned':''}" title="${x.col}"><i style="background:${x.sw}"></i>${SO.owned[x.id]?'<span class="ck" aria-hidden="true">✓</span>':''}</button>`).join('')}</div>`:''}
-  <div class="ibuy">${own?`<p class="owned" tabindex="-1">You own this${it.vars.length>1?' color':''}. Put it on a die in the Loadout tab.</p>`:`<button class="btn you" data-act="p-skbuy" ${short>0?'disabled':''}>Buy for ${c.price.toLocaleString()} points</button>${short>0?`<p class="hint">You need ${short.toLocaleString()} more points.</p>`:''}`}</div>
+  <div class="ibuy">${own?`<p class="owned" tabindex="-1">You own this${it.vars.length>1?' color':''}. Put it on a bone in the Loadout tab.</p>`:`<button class="btn you" data-act="p-skbuy" ${short>0?'disabled':''}>Buy for ${c.price.toLocaleString()} souls</button>${short>0?`<p class="hint">You need ${short.toLocaleString()} more souls.</p>`:''}`}</div>
   <div class="mbtns"><button class="btn ghost" data-act="p-skclose">Back to shop</button></div></div>`);
   if(NOGL){$('#itemcv').hidden=true;card.querySelector('.ifall').hidden=false}
 }
@@ -2250,7 +2274,7 @@ function openRename(p){
 }
 function renameSave(id){const p=preById(id),v=($('#ren').value||'').trim().slice(0,18);if(v)p.name=v;saveSO();closeModal();if(SL.renBack==='prep')renderPrep();else renderApp()}
 
-/* ---------- before a battle: pick the five dice to bring, with a chance to edit ---------- */
+/* ---------- before a battle: pick the five bones to bring, with a chance to edit ---------- */
 function openPrep(kind,arg){
   PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;SL.more=false;SL.msg=null;renderPrep();
 }
@@ -2258,8 +2282,8 @@ function renderPrep(){
   const k=PREP.kind,b=k==='boss'?BOSSES.find(x=>x.id===PREP.arg):null;
   const title=k==='boss'?`Fight ${b.name}`:k==='online'?'Play online':'Play the CPU';
   const p=preById(SL.preset),ok=presetDice(p).length===5;
-  openModal(`<div class="prep"><h2>${title}</h2><p>Pick the five dice you bring. Changes save to the preset.</p>${presetPanel('prep')}
-  <div class="mbtns"><button class="btn you" data-act="p-go" ${ok?'':'disabled'}>${ok?'Start':'Pick 5 dice'}</button><button class="btn ghost" data-act="p-prepcancel">Cancel</button></div></div>`,true);
+  openModal(`<div class="prep"><h2>${title}</h2><p>Pick the five bones you bring. Changes save to the preset.</p>${presetPanel('prep')}
+  <div class="mbtns"><button class="btn you" data-act="p-go" ${ok?'':'disabled'}>${ok?'Start':'Pick 5 bones'}</button><button class="btn ghost" data-act="p-prepcancel">Cancel</button></div></div>`,true);
 }
 function startFromPrep(){
   const p=preById(SL.preset),dice=presetDice(p);if(dice.length<5)return;
@@ -2295,9 +2319,9 @@ function openPack(k,free){
 }
 function showPack(){
   const P=PR.pack,p=PACKS[P.k];
-  openModal(`<h2>${p.n} pack</h2><p>${P.picked==null?'Keep one face. The other two become dust.':'Added to your collection.'}</p>
+  openModal(`<h2>${p.n} pack</h2><p>${P.picked==null?'Keep one face. The other two crumble to ash.':'Added to your collection.'}</p>
   <div class="pfaces">${P.offer.map((k,i)=>{const f=fromKey(k),r=RAR[k],done=P.picked!=null,me=P.picked===i;
-    return `<button class="pface r-${r} ${done?(me?'won':'gone'):''}" data-act="p-keep" data-i="${i}" style="--d:${i*.12}s;${P.dealt?'animation:none':''}" ${done?'disabled':''}>${dieHTML(f)}<b>${fname(f)}</b><span class="tier t-${RNAME[r]}">${RNAME[r]}</span><span class="cdesc">${ptxt(f)}</span>${done&&!me?`<span class="pdust">+${DUSTV[r]} dust</span>`:`<span class="cown">You own ${SO.inv[k]||0}</span>`}</button>`}).join('')}</div>
+    return `<button class="pface r-${r} ${done?(me?'won':'gone'):''}" data-act="p-keep" data-i="${i}" style="--d:${i*.12}s;${P.dealt?'animation:none':''}" ${done?'disabled':''}>${dieHTML(f)}<b>${fname(f)}</b><span class="tier t-${RNAME[r]}">${RNAME[r]}</span><span class="cdesc">${ptxt(f)}</span>${done&&!me?`<span class="pdust">+${DUSTV[r]} ash</span>`:`<span class="cown">You own ${SO.inv[k]||0}</span>`}</button>`}).join('')}</div>
   <div class="mbtns">${P.picked==null?'':`<button class="btn you" data-act="p-again" ${SO.points>=p.p?'':'disabled'}>Open another (${p.p.toLocaleString()})</button><button class="btn ghost" data-act="close">Done</button>`}</div>`);
 }
 function keepFace(i){const P=PR.pack;if(!P||P.picked!=null)return;P.picked=i;P.offer.forEach((k,j)=>{if(j===i)SO.inv[k]=(SO.inv[k]||0)+1;else SO.dust+=DUSTV[RAR[k]]});saveSO();showPack();renderApp()}
@@ -2314,9 +2338,9 @@ function startBoss(id,dice){
 function bossDone(w){
   const b=G.boss,first=!SO.boss[b.id];
   if(w==='p'){const pts=first?b.pts:Math.round(b.pts/2);SO.points+=pts;SO.boss[b.id]=(SO.boss[b.id]||0)+1;saveSO();
-    openModal(`<h2>${b.name} is defeated</h2><div class="big" style="color:var(--you)">+${pts} points</div>${first?`<p>First win: you also get a free ${PACKS[b.pack].n} pack.</p>`:'<p>Repeat wins pay half points.</p>'}
+    openModal(`<h2>${b.name} is defeated</h2><div class="big" style="color:var(--you)">+${pts} souls</div>${first?`<p>First win: you also get a free ${PACKS[b.pack].n} pack.</p>`:'<p>Repeat wins pay half the souls.</p>'}
     <div class="mbtns">${first?`<button class="btn you" data-act="p-bosspack" data-k="${b.pack}">Open your free pack</button>`:''}<button class="btn ${first?'ghost':'you'}" data-act="m-leave">Back</button><button class="btn ghost" data-act="p-again-boss" data-k="${b.id}">Fight again</button></div>`)}
-  else openModal(`<h2>${b.name} wins</h2><p>${b.desc} Try different dice or placements.</p><div class="mbtns"><button class="btn you" data-act="p-again-boss" data-k="${b.id}">Try again</button><button class="btn ghost" data-act="m-leave">Back</button></div>`);
+  else openModal(`<h2>${b.name} wins</h2><p>${b.desc} Try different bones or placements.</p><div class="mbtns"><button class="btn you" data-act="p-again-boss" data-k="${b.id}">Try again</button><button class="btn ghost" data-act="m-leave">Back</button></div>`);
 }
 function startChal(id){
   const c=CHALS.find(x=>x.id===id);if(!c)return;
@@ -2333,7 +2357,7 @@ function chalDone(){
   const c=G.chal,{p,c:cs}=G.res,dmg=p-cs,ok=dmg>=c.hp,first=ok&&!SO.chal[c.id],i=CHALS.indexOf(c);
   if(ok&&first){SO.chal[c.id]=1;SO.points+=100+i*50;SO.dust+=20+i*10;saveSO()}
   G.phase='over';G.result={w:ok?'p':'c',why:'chal',d:0};render();
-  openModal(ok?`<h2>Solved!</h2><div class="big" style="color:var(--you)">${dmg} damage</div><p>${first?`+${100+i*50} points and +${20+i*10} dust.`:'Already solved before.'}</p><div class="mbtns">${CHALS[i+1]?`<button class="btn you" data-act="p-chalgo" data-k="${CHALS[i+1].id}">Next challenge</button>`:''}<button class="btn ghost" data-act="m-leave">Back</button></div>`
+  openModal(ok?`<h2>Solved!</h2><div class="big" style="color:var(--you)">${dmg} damage</div><p>${first?`+${100+i*50} souls and +${20+i*10} ash.`:'Already solved before.'}</p><div class="mbtns">${CHALS[i+1]?`<button class="btn you" data-act="p-chalgo" data-k="${CHALS[i+1].id}">Next challenge</button>`:''}<button class="btn ghost" data-act="m-leave">Back</button></div>`
    :`<h2>Not quite</h2><p>You dealt ${Math.max(0,dmg)} of the ${c.hp} damage needed (${p} to ${cs}).</p><p><b>Hint:</b> ${c.hint}</p><div class="mbtns"><button class="btn you" data-act="p-chalgo" data-k="${c.id}">Try again</button><button class="btn ghost" data-act="m-leave">Back</button></div>`);
 }
 

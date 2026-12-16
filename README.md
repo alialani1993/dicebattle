@@ -1,14 +1,14 @@
-# Roll Battles
+# Roll Battles: Escape from Hell
 
-A dice battle prototype: roll in public, take turns placing dice into a five-slot lane, and resolve the lanes slot by slot. Play against the CPU or a friend online.
+A dark-fantasy bone-casting prototype. You are trapped in Hell and climb out ring by ring: cast bones for souls, build your bones from the faces you collect, and beat the warden of each ring. In battles, both sides cast in public, take turns placing bones into a five-slot lane, and resolve the lanes slot by slot. Play against the CPU or a friend online.
 
-The game is laid out like a phone app, with four tabs:
+The game is laid out like a phone app, with five tabs:
 
-- **Roll:** tap to roll five dice for points. Numbers, ×2 Next and ×2 Total score; the game arranges the best order.
-- **Loadout:** keep as many dice as you like in one grid. Tap a die to pick or drop it for the current preset; hold a die (or right-click it, or press E) to edit its name, faces and skin.
-- **Shop:** buy face packs and dice skins with points. Skins come in sets (Starter, Classes, Gemstones, Cosmos); tap one to turn it in 3D and pick its color.
-- **Craft:** break spare faces into dust, and spend dust to craft the faces you want.
-- **Battle:** fight bosses, solve challenge puzzles, or play PvP against the CPU or a friend online.
+- **Roll:** shows which ring of Hell you're in and the warden barring the way up. Tap **Cast the bones** to cast five bones for souls. Numbers, ×2 Next and ×2 Total score; the game arranges the best order.
+- **Loadout:** keep as many bones as you like in one grid. Tap a bone to pick or drop it for the current preset; hold a bone (or right-click it, or press E) to edit its name, faces and skin.
+- **Shop:** buy face packs and bone skins with souls. Skins come in sets (Starter, Classes, Gemstones, Cosmos); tap one to turn it in 3D and pick its color.
+- **Craft:** burn spare faces to ash, and spend ash to craft the faces you want.
+- **Battle:** fight the wardens of the five rings, solve challenge puzzles, or play PvP against the CPU or a friend online.
 
 Progress is saved in your browser.
 
@@ -43,6 +43,6 @@ Known limits:
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The whole game: rules engine, CPU opponent, dice skins (WebGL), loadout editor and online play |
+| `index.html` | The whole game: rules engine, CPU opponent, bone skins (WebGL), loadout editor and online play |
 | `.nojekyll` | Tells GitHub Pages to serve the files as-is |
 | `README.md` | This file |
