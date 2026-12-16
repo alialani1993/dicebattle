@@ -529,8 +529,12 @@ function resolve(A,B,first,lg){
       if(can[s]){if(lg)out[s]={x:'locked',k:'bad'};continue}
       if(snuffed[s]){if(lg)out[s]={x:'snuffed',k:'bad'};continue}
       if(stolen[s]){if(lg)out[s]={x:'stolen',k:'bad'};continue}
-      score(s,f,false);
-      if(took[s])score(s,took[s],true)}
+      if(f.t!=='fury')score(s,f,false);
+      if(took[s]&&took[s].t!=='fury')score(s,took[s],true)}
+    // Fury scores last in its slot, once both sides' other faces have landed
+    for(const s of ord){const f=F[s][i];
+      if(f&&f.t==='fury'&&!can[s]&&!snuffed[s]&&!stolen[s])score(s,f,false);
+      if(took[s]&&took[s].t==='fury')score(s,took[s],true)}
     prot=np;gain.push({p:sc.p-sc0.p,c:sc.c-sc0.c});
     if(lg)steps.push({out,sc:{...sc},ev,perm:{p:perm.p.slice(),c:perm.c.slice()}});
   }
@@ -1612,7 +1616,7 @@ $('#legend').innerHTML=[
   [{t:'swap'},'Allure: trades their next two faces.'],
   [{t:'devour'},'Devour: eats their face in this slot and gains its number.'],
   [{t:'covet'},'Covet: becomes a copy of their face in this slot; they keep theirs.'],
-  [{t:'fury'},'Fury: if you are behind at this slot, scores the gap (up to 10).'],
+  [{t:'fury'},'Fury: scores last in its slot. If you are behind, scores the gap (up to 10).'],
 
 ].map(([f,t])=>`${dieHTML(f)}<span>${t}</span>`).join('');
 
@@ -2080,7 +2084,7 @@ const SETBLURB={starter:'Resin, metal and glitter. Each skin comes in three colo
 const SHOP=[{id:'starter',name:'Starter set',items:SKINS.filter(s=>s[0]!=='classic').map(([k,n,t])=>({key:k,n,t,vars:SKV.filter(x=>x.k===k)}))}]
   .concat(XS.SETS.map(set=>({id:set.id,name:set.name+' set',items:set.skins.map(s=>({key:'x'+s.id,n:s.cls,sub:s.name,t:s.tier,vars:[SKBY['x'+s.id]]}))})));
 const PTXT={num:'Adds its value, times a pending ×2.',mult2:'Your next number counts double. Does not stack.',total2:'Doubles your running total. If you lose the round anyway, you take double damage.',
- devour:'Eats the opponent\'s face in the same slot and gains its number.',covet:'Becomes a copy of the opponent\'s face in the same slot. They keep theirs.',fury:'If you are behind at this slot, scores the gap (up to 10).',
+ devour:'Eats the opponent\'s face in the same slot and gains its number.',covet:'Becomes a copy of the opponent\'s face in the same slot. They keep theirs.',fury:'Scores last in its slot, after both faces. If you are behind, scores the gap (up to 10).',
  lock:'Cancels the opponent\'s face in the same slot.',steal:'Takes the opponent\'s face in the same slot and plays it for you.',shield:'This slot and your next one can\'t be hit by Slumber, Steal, Devour or Snuff.',
  snuff:'Cancels the opponent\'s multiplier in the same slot and clears their pending ×2.',reverse:'Flips the order of the opponent\'s remaining slots.',swap:'Trades the opponent\'s next two faces.',
  anchor:'Your remaining bones can\'t be moved by Reverse or Allure.',reroll:'+1 reroll next round.',blank:'Empty face. Scores nothing.'};
@@ -2237,40 +2241,40 @@ function craftView(){
 // the climb out of Hell: seven rings, each with three regular foes and its sin as the boss
 const RINGS=[
  {id:'sloth',sin:'Sloth',skin:'swirl-2',foes:[
-  {id:'r1a',name:'Drowsy Imp',hp:5,desc:'Half asleep. Its Slumber cancels one of your faces.',dice:['n1 n2 n1 lock n2 n1','n2 n1 n2 n1 lock n1','n1 n1 n2 n2 n1 n2']},
-  {id:'r1b',name:'Idle Shade',hp:6,desc:'Snuffs your multipliers and puts faces to sleep.',dice:['n2 lock n1 n2 snuff n1','n1 n2 n2 lock n1 n2','n2 n1 snuff n2 n1 n2']},
-  {id:'r1c',name:'Sluggard',hp:6,desc:'Slow and heavy, with Slumber on every bone.',dice:['n2 n1 lock n2 n1 n2','lock n2 n1 n3 n1 n2','n3 n1 n2 lock n1 n2']},
-  {id:'r1x',boss:1,rule:'sleep',name:'Belphegor, Sloth',skin:'xmoon',hp:8,pack:'bronze',desc:'Puts one of your slots to sleep before every round. A bone placed there does nothing.',dice:['n1 n2 lock n1 n2 n1','n2 n1 n1 lock n1 n2','n1 n2 n2 n1 lock n1']}]},
+  {id:'r1a',name:'Drowsy Imp',hp:9,desc:'Half asleep. Its Slumber cancels one of your faces.',dice:['n2 n2 lock n1 lock n1','n3 n1 n1 lock n1 n3','n2 lock n2 n1 n1 n2']},
+  {id:'r1b',name:'Idle Shade',hp:11,desc:'Snuffs your multipliers and puts faces to sleep.',dice:['n3 lock n2 snuff lock n1','lock n3 n2 n2 snuff n1','n2 n3 lock n1 lock n2']},
+  {id:'r1c',name:'Sluggard',hp:7,desc:'Slow and heavy, with Slumber on every bone.',dice:['n3 lock n1 n2 lock n1','lock n3 n3 lock n1 n1','n4 n1 lock n2 lock n1']},
+  {id:'r1x',boss:1,rule:'sleep',name:'Belphegor, Sloth',skin:'xmoon',hp:8,pack:'bronze',desc:'Puts one of your slots to sleep before every round. A bone placed there does nothing.',dice:['n2 lock n2 n1 lock n1','lock n3 n1 n2 n1 n1','n2 n2 lock n3 n1 n1']}]},
  {id:'gluttony',sin:'Gluttony',skin:'swirl-0',foes:[
-  {id:'r2a',name:'Gorger Grub',hp:6,desc:'All appetite: big numbers and plenty of HP.',dice:['n1 n2 n2 n1 n3 n1','n2 n1 n3 n1 n2 n1','n1 n1 n2 n3 n2 n1']},
-  {id:'r2b',name:'Maw Fiend',hp:7,desc:'Devours your face in its slot and gains its number.',dice:['n2 devour n1 n2 n1 n3','n1 n2 devour n2 n3 n1','devour n2 n2 n1 n2 n1']},
-  {id:'r2c',name:'Swollen Glutton',hp:8,desc:'Even more HP, and it eats.',dice:['n3 n1 devour n2 n1 n3','n2 n1 n2 devour n1 n2','n2 devour n1 n1 n1 n2']},
-  {id:'r2x',boss:1,rule:'heal',name:'Beelzebub, Gluttony',skin:'xjupiter',hp:10,pack:'bronze',desc:'Heals by everything it devours.',dice:['n1 devour n2 n1 devour n1','n2 n1 n1 devour n2 n1','devour n2 n1 n1 n2 n1']}]},
+  {id:'r2a',name:'Gorger Grub',hp:5,desc:'All appetite: Devour on every bone.',dice:['n3 n1 devour n2 n3 n2','n2 n3 n2 devour n1 n3','n3 devour n1 n3 n2 n2']},
+  {id:'r2b',name:'Maw Fiend',hp:6,desc:'Devours your face in its slot and gains its number.',dice:['n3 devour n1 devour n2 n1','devour n3 n1 n3 devour n1','n2 devour n2 n2 n1 devour']},
+  {id:'r2c',name:'Swollen Glutton',hp:6,desc:'Even more HP, and it eats.',dice:['n3 devour n2 devour n1 n1','devour n2 n3 devour n2 n1','n2 n3 devour n1 devour n1']},
+  {id:'r2x',boss:1,rule:'heal',name:'Beelzebub, Gluttony',skin:'xjupiter',hp:8,pack:'bronze',desc:'Heals by everything it devours.',dice:['devour n2 n3 devour n1 n1','n3 devour n2 n1 devour n1','devour n3 n2 n1 n1 n2']}]},
  {id:'greed',sin:'Greed',skin:'metal-1',foes:[
-  {id:'r3a',name:'Pilfer the Imp',hp:8,desc:'Steals your best faces.',dice:['n1 n1 steal n3 steal n1','n2 steal n1 n3 n1 n4','n1 n2 n3 steal n1 n1']},
-  {id:'r3b',name:'Hoarder',hp:9,desc:'Shields its pile and steals from yours.',dice:['n3 shield n2 n3 steal n2','shield n3 n2 n4 n2 steal','n2 n3 steal shield n3 n2']},
-  {id:'r3c',name:'Cutpurse',hp:10,desc:'Steals, then trades your next faces with Allure.',dice:['steal n2 swap n1 n2 n3','n2 steal n1 n3 swap n1','n3 n1 steal n2 n1 swap']},
-  {id:'r3x',boss:1,rule:'keep',name:'Mammon, Greed',skin:'metal-0',hp:13,pack:'silver',desc:'Keeps every face it steals for the rest of the fight.',dice:['n2 steal n2 steal n1 n1','steal n2 n1 n3 steal n1','n3 n1 steal n2 n2 steal']}]},
+  {id:'r3a',name:'Pilfer the Imp',hp:7,desc:'Steals your best faces.',dice:['steal n2 n1 steal n3 n2','n3 steal n2 n1 steal n2','n2 n3 steal n2 n1 steal']},
+  {id:'r3b',name:'Hoarder',hp:12,desc:'Shields its pile and steals from yours.',dice:['shield n4 steal n2 steal n3','n4 shield n2 steal n3 n2','steal n4 shield n2 n3 steal']},
+  {id:'r3c',name:'Cutpurse',hp:12,desc:'Steals, then trades your next faces with Allure.',dice:['steal swap n4 steal n2 n3','n4 steal n2 swap steal n2','swap n4 steal n3 n2 steal']},
+  {id:'r3x',boss:1,rule:'keep',name:'Mammon, Greed',skin:'metal-0',hp:10,pack:'silver',desc:'Keeps every face it steals for the rest of the fight.',dice:['steal n3 steal n2 n1 n2','n3 steal n3 n1 steal n3','steal n4 n2 n2 steal n2']}]},
  {id:'lust',sin:'Lust',skin:'gem-1',foes:[
-  {id:'r4a',name:'Temptress Imp',hp:10,desc:'Allure trades your next two faces.',dice:['n4 swap n2 n4 n4 n3','swap n4 n4 n3 n3 n3','n3 n3 swap n5 n2 n4']},
-  {id:'r4b',name:'Siren',hp:11,desc:'Reverse flips your lane behind it.',dice:['reverse n3 n3 n2 n2 n4','n4 reverse n2 n3 n1 n4','n3 n3 n2 reverse n3 n3']},
-  {id:'r4c',name:'Incubus',hp:13,desc:'Allure, Reverse and ×2 Next.',dice:['swap n5 mult2 n2 reverse n5','mult2 n4 swap n3 n4 n1','n5 reverse n2 mult2 n5 n2']},
-  {id:'r4x',boss:1,rule:'lust',name:'Asmodeus, Lust',skin:'xruby',hp:16,pack:'silver',desc:'After you place, it trades two of your slots to its liking.',dice:['n5 swap n3 mult2 n5 reverse','reverse n5 n3 n5 swap n3','n4 mult2 n4 swap n5 n3']}]},
+  {id:'r4a',name:'Temptress Imp',hp:13,desc:'Allure trades your next two faces.',dice:['swap n6 n4 swap n5 n3','n5 swap n5 n4 swap n4','n6 n4 swap n3 n5 swap']},
+  {id:'r4b',name:'Siren',hp:22,desc:'Reverse flips your lane behind it.',dice:['reverse n5 n4 reverse n4 n5','n5 reverse n4 n5 swap n3','n4 n5 reverse n3 n5 swap']},
+  {id:'r4c',name:'Incubus',hp:16,desc:'Allure, Reverse and ×2 Next.',dice:['swap n6 mult2 reverse n5 n4','mult2 n6 swap n4 reverse n5','n6 reverse mult2 n5 swap n4']},
+  {id:'r4x',boss:1,rule:'lust',name:'Asmodeus, Lust',skin:'xruby',hp:20,pack:'silver',desc:'After you place, it trades two of your slots to its liking.',dice:['n6 swap mult2 n5 reverse n4','reverse n6 swap n5 mult2 n4','swap n6 n4 mult2 n5 reverse']}]},
  {id:'envy',sin:'Envy',skin:'gem-2',foes:[
-  {id:'r5a',name:'Green-eyed Imp',hp:11,desc:'Covet copies your face in its slot.',dice:['n4 covet n3 n4 covet n1','covet n5 n2 n4 n3 n3','n5 n2 covet n3 n3 n4']},
-  {id:'r5b',name:'Mimic',hp:13,desc:'Copies you from behind a Shield.',dice:['covet shield n5 n3 n5 covet','n5 covet n3 shield n5 n3','shield n5 covet n4 n4 n4']},
-  {id:'r5c',name:'Begrudger',hp:14,desc:'Copies you and snuffs your multipliers.',dice:['covet n5 snuff n4 n4 covet','snuff covet n5 n3 n6 n3','n5 n3 covet snuff n5 n4']},
-  {id:'r5x',boss:1,rule:'envy',name:'Leviathan, Envy',skin:'xemerald',hp:18,pack:'gold',desc:'Copies your best face into its own lane every round.',dice:['covet n4 n4 covet n4 n2','n5 covet n3 n3 covet n3','n4 n4 covet n4 n4 snuff']}]},
+  {id:'r5a',name:'Green-eyed Imp',hp:13,desc:'Covet copies your face in its slot.',dice:['covet n5 n4 covet n5 n3','n5 covet n4 n5 covet n2','covet n4 n5 covet n4 n4']},
+  {id:'r5b',name:'Mimic',hp:22,desc:'Copies you from behind a Shield.',dice:['covet n5 n5 covet n4 n3','n5 covet shield n5 n3 n4','n5 n5 covet n3 n4 covet']},
+  {id:'r5c',name:'Begrudger',hp:16,desc:'Copies you and snuffs your multipliers.',dice:['covet n5 snuff covet n5 n4','snuff covet n5 n4 covet n6','n5 covet snuff n5 covet n4']},
+  {id:'r5x',boss:1,rule:'envy',name:'Leviathan, Envy',skin:'xemerald',hp:18,pack:'gold',desc:'Copies your best face into its own lane every round.',dice:['covet n5 n4 n4 n4 snuff','n5 covet n4 n5 n2 n4','n4 n5 snuff n4 covet n4']}]},
  {id:'wrath',sin:'Wrath',skin:'ember-0',foes:[
-  {id:'r6a',name:'Hothead',hp:13,desc:'Huge numbers, no defense.',dice:['n4 n4 n4 n2 n5 n3','n5 n3 n5 n2 n4 n3','n4 n3 n5 n4 n3 n3']},
-  {id:'r6b',name:'Berserker',hp:15,desc:'Fury scores the gap whenever it falls behind.',dice:['n4 fury n5 n4 fury n3','fury n5 n4 n4 n5 n3','n5 n4 fury n3 n5 n4']},
-  {id:'r6c',name:'Rage Demon',hp:17,desc:'×2 Next and Fury.',dice:['mult2 n6 fury n3 n6 n3','n6 mult2 n3 fury n6 n2','fury n5 mult2 n4 n5 n4']},
-  {id:'r6x',boss:1,rule:'wrath',name:'Satan, Wrath',skin:'xsun',hp:21,pack:'gold',desc:'Hits harder the lower its HP gets, up to double damage.',dice:['n5 fury n4 mult2 n4 n4','mult2 n5 n3 fury n5 n3','n5 n3 mult2 n5 fury n4']}]},
+  {id:'r6a',name:'Hothead',hp:15,desc:'Big numbers and a short fuse: Fury on every bone.',dice:['n5 fury n5 n4 n5 n4','n6 n4 fury n5 n4 n4','n5 n5 n4 fury n5 n4']},
+  {id:'r6b',name:'Berserker',hp:13,desc:'Fury scores the gap whenever it falls behind.',dice:['fury n5 fury n5 n6 n3','n6 fury n5 fury n4 n4','n5 fury n6 n4 fury n4']},
+  {id:'r6c',name:'Rage Demon',hp:15,desc:'×2 Next and Fury.',dice:['mult2 n6 fury n5 fury n4','fury mult2 n6 n5 fury n3','n6 fury mult2 n5 n5 fury']},
+  {id:'r6x',boss:1,rule:'wrath',name:'Satan, Wrath',skin:'xsun',hp:29,pack:'gold',desc:'Hits harder the lower its HP gets, up to double damage.',dice:['fury n6 mult2 fury n5 n3','n6 fury n5 mult2 fury n3','fury n5 fury n6 mult2 n3']}]},
  {id:'pride',sin:'Pride',skin:'galaxy-1',foes:[
-  {id:'r7a',name:'Vain Seraph',hp:14,desc:'Shields everywhere.',dice:['n5 shield n4 n5 shield n4','shield n5 n4 n5 n4 n5','n5 n4 shield n5 n4 n5']},
-  {id:'r7b',name:'Peacock Demon',hp:17,desc:'Hubris doubles its total.',dice:['n3 n3 n3 total2 n3 n2','n4 n2 n4 n2 total2 n3','total2 n4 n2 n4 n2 n4']},
-  {id:'r7c',name:'Fallen Knight',hp:19,desc:'Shield, ×2 Next and Hubris.',dice:['shield n4 mult2 n2 total2 n3','n4 mult2 n1 shield n4 total2','mult2 n4 shield n1 n4 total2']},
-  {id:'r7x',boss:1,rule:'pride',name:'Lucifer, Pride',skin:'xdiamond',hp:24,pack:'gold',desc:'Only takes damage from slots you win by 3 or more.',dice:['n5 shield mult2 n3 total2 n4','shield n5 n3 mult2 n4 total2','n5 mult2 shield n3 n5 total2']}]}
+  {id:'r7a',name:'Vain Seraph',hp:12,desc:'Shields everywhere.',dice:['shield n6 n6 n4 n5 n5','n6 shield n5 n5 shield n4','n5 n6 shield n5 n4 n6']},
+  {id:'r7b',name:'Peacock Demon',hp:14,desc:'Hubris doubles its total.',dice:['total2 n4 n5 shield n3 n4','n5 total2 n4 n4 shield n3','n4 n5 total2 n4 n3 shield']},
+  {id:'r7c',name:'Fallen Knight',hp:22,desc:'Shield, ×2 Next and Hubris.',dice:['shield n5 mult2 total2 n4 n3','total2 n5 shield mult2 n4 n3','mult2 n5 total2 shield n5 n3']},
+  {id:'r7x',boss:1,rule:'pride',name:'Lucifer, Pride',skin:'xdiamond',hp:24,pack:'gold',desc:'Only takes damage from slots you win by 3 or more.',dice:['total2 n5 shield mult2 n4 n3','shield n5 total2 n4 mult2 n5','n4 total2 mult2 shield n5 n3']}]}
 ];
 const FOE_SOULS=[60,100,150,220,300,400,520],BOSS_SOULS=[300,500,800,1100,1400,1800,2500];
 // every foe, in climbing order, with its ring and rewards filled in
@@ -2455,7 +2459,7 @@ function startBoss(id,dice){
 }
 // what a lost climb pays out: a share of every fight won on the way up
 function runPayout(){const ws=runWins();return {wins:ws.length,ring:ws.length?Math.max(...ws.map(f=>f.ring))+(ws.some(f=>f.boss&&f.ring===Math.max(...ws.map(g=>g.ring)))?1:0):0,
-  souls:ws.reduce((a,f)=>a+Math.round(f.pts/3),0),ash:ws.reduce((a,f)=>a+5*(f.ring+1)*(f.boss?3:1),0)}}
+  souls:ws.reduce((a,f)=>a+Math.round(f.pts/2),0),ash:ws.reduce((a,f)=>a+5*(f.ring+1)*(f.boss?3:1),0)}}
 function endRun(){const r=runPayout();SO.points+=r.souls;SO.dust+=r.ash;SO.deepest=Math.max(SO.deepest||0,r.wins);SO.runs=(SO.runs||0)+1;SO.run={beaten:{}};saveSO();return r}
 function resultCard(win,b,body,btns){
   const bd=bossDice(b);
