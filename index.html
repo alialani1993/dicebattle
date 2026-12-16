@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roll Battles prototype</title>
-<meta name="claude:search" content="A playable prototype of Roll Battles, a dark-fantasy bone-casting game about escaping Hell. Cast five bones for souls, spend souls on face packs and skins, burn spare faces to ash to craft new ones, and climb ring by ring past the wardens of Hell. In PvP, both sides cast in public, take turns placing bones into a five-slot lane, and the lanes resolve slot by slot with number, multiplier and ability faces like Lock, Steal, Reverse and Swap. Blood-red and bone look with gothic lettering, plus 3D shader skins.">
+<meta name="claude:search" content="A playable prototype of Roll Battles, a dark-fantasy bone-casting game about escaping Hell. Cast five bones for souls, spend souls on face packs and skins, burn spare faces to ash to craft new ones, and climb ring by ring past the seven deadly sins. In PvP, both sides cast in public, take turns placing bones into a five-slot lane, and the lanes resolve slot by slot with number, multiplier and ability faces like Lock, Steal, Reverse and Swap. Blood-red and bone look with gothic lettering, plus 3D shader skins.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700;800&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,8 @@ main{max-width:780px;margin:0 auto;padding:4px 12px 14px}
 .tabbar button svg{width:22px;height:22px}
 .tabbar button[aria-selected="true"]{color:var(--gold)}
 body[data-app=match] .tabbar{display:none}
+.slot.asleep{border-color:#8a8fe0!important;background:rgba(110,120,220,.14)}.slot.asleep.filled .die{filter:saturate(.3) brightness(.7)}.zzz{font-size:12px;color:#b8bcf5;font-style:italic}
+.rlist{display:grid;gap:8px}.rsec{display:grid;gap:6px}.rhead{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.rhead b{flex:1;font-family:var(--gothic);font-size:20px}.rhead .rnum{font-family:var(--gothic);font-size:18px;color:var(--gold);width:28px}.rhead .rprog{font-size:13px;color:var(--mute)}.rhead[aria-expanded="true"]{border-color:#d4202f}.rsec.lockd .rhead{opacity:.5}.bc.sin{border:1px solid rgba(212,32,47,.6)}
 .rring{display:flex;align-items:center;gap:12px;flex:none}
 .remb{position:relative;flex:none;width:76px;height:76px}.remb .rg{position:absolute;left:50%;top:50%;width:var(--sz);height:var(--sz);transform:translate(-50%,-50%);border-radius:50%;border:1px solid #3a2a18;box-sizing:border-box}
 .remb .rg.done{border-color:#6a5230}.remb .rg.cur{border:3px solid #d4202f;box-shadow:0 0 10px rgba(212,32,47,.6)}
@@ -189,8 +191,8 @@ button.skc{color:inherit;font:inherit;border:1px solid rgba(255,255,255,.08);cur
 .die b.w{font-size:clamp(13px,2.6vw,15px);font-weight:700}
 .die i{font-style:normal;font-size:13px;font-weight:600;margin-top:2px}
 .f-mult2,.f-total2{background:var(--blood);color:#f4ead4}
-.f-lock,.f-steal,.f-shield,.f-snuff,.f-reverse,.f-swap,.f-anchor,.f-reroll{background:#262b36;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 6px 0 rgba(0,0,0,.35)}
-.f-reverse{color:#f5e663}.f-swap{color:#9cf07a}.f-anchor{color:#cfd3e0}.f-reroll{color:#ffb35c}.f-lock{color:#a9bbff}.f-steal{color:#ff9b7a}.f-shield{color:#5fd8c8}.f-snuff{color:#d4a8ff}
+.f-lock,.f-steal,.f-shield,.f-snuff,.f-reverse,.f-swap,.f-anchor,.f-reroll,.f-devour,.f-covet,.f-fury{background:#262b36;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 6px 0 rgba(0,0,0,.35)}
+.f-reverse{color:#f5e663}.f-swap{color:#f39ad0}.f-devour{color:#e0a05a}.f-covet{color:#7fe08a}.f-fury{color:#ff5a4a}.f-anchor{color:#cfd3e0}.f-reroll{color:#ffb35c}.f-lock{color:#a9bbff}.f-steal{color:#ff9b7a}.f-shield{color:#5fd8c8}.f-snuff{color:#d4a8ff}
 .f-blank{background:#d8caa8;color:#8a7658}
 .cube3{display:block;width:100%;aspect-ratio:1;perspective:420px;animation:hop var(--t) ease-out}
 .cb{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
@@ -293,7 +295,7 @@ h1,h2,h3,.die b,.lstat b,.skhead h3,.item h2{font-family:var(--gothic);font-weig
     <ul>
       <li>Both sides roll in public, then take turns placing one bone into any empty slot of their own lane. Tap a bone then a slot, or drag the bone onto a slot.</li>
       <li>Players place in snake order (A, B, B, A, A, …). Before placing, you may reroll any of your unplaced bones, as many times as your rerolls allow, or offer ×2 stakes. A fold loses at the current stakes.</li>
-      <li>Slots resolve 1 to 5. In each slot: Locks, then Steals, then Snuff, Shield, Anchor and Reroll, then Reverse and Swap, then scoring. The round's first player goes first at each step.</li>
+      <li>Slots resolve 1 to 5. In each slot: Covet copies first, then Slumber, then Steal and Devour, then Snuff, Shield, Anchor and Reroll, then Reverse and Allure, then scoring. The round's first player goes first at each step.</li>
       <li>Abilities target the opponent's face in the same slot.</li>
     </ul>
     <div class="legend" id="legend"></div>
@@ -438,20 +440,21 @@ function loadS(){try{return {...DEF,...JSON.parse(localStorage.getItem('rb-setti
 function saveS(){try{localStorage.setItem('rb-settings',JSON.stringify(S))}catch(e){}}
 let sessionLP=0;try{sessionLP=+localStorage.getItem('rb-lp')||0}catch(e){}
 
-const ABIL=['lock','steal','shield','snuff','reverse','swap','anchor','reroll'];
-const ABN={blank:'Empty',lock:'Lock',steal:'Steal',shield:'Shield',snuff:'Snuff',reverse:'Reverse',swap:'Swap',anchor:'Anchor',reroll:'Reroll'};
+const ABIL=['lock','steal','shield','snuff','reverse','swap','anchor','reroll','devour','covet','fury'];
+// faces keep their old keys inside the game; the sin names are what players see
+const ABN={blank:'Empty',lock:'Slumber',steal:'Steal',shield:'Shield',snuff:'Snuff',reverse:'Reverse',swap:'Allure',anchor:'Anchor',reroll:'Reroll',devour:'Devour',covet:'Covet',fury:'Fury'};
 const NAME={p:'You',c:'CPU'};   // names on screen, from this viewer's side
 const LN={p:'You',c:'CPU'};     // names written into the match log (online: real names, so both players read it the same)
 const isYou=n=>n==='You';
 const POS=s=>isYou(LN[s])?'your':LN[s]+"'s",WIN=s=>isYou(LN[s])?'You win':LN[s]+' wins',TAKE=s=>isYou(LN[s])?'You take':LN[s]+' takes',HAS=s=>isYou(LN[s])?'You have':LN[s]+' has';
 const uWIN=s=>isYou(NAME[s])?'You win':NAME[s]+' wins',uTAKE=s=>isYou(NAME[s])?'You take':NAME[s]+' takes',uPOS=s=>isYou(NAME[s])?'Your':NAME[s]+"'s";
-const VAL={mult2:3.5,total2:4,lock:3,steal:3,shield:2,snuff:2,reverse:2.5,swap:2.5,anchor:1.5,reroll:2};
+const VAL={mult2:3.5,total2:4,lock:3,steal:3,shield:2,snuff:2,reverse:2.5,swap:2.5,anchor:1.5,reroll:2,devour:3,covet:3,fury:2.5};
 const oth=s=>s==='p'?'c':'p';
 const rint=n=>Math.floor(Math.random()*n);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rint(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const val=f=>f.t==='num'?f.v:VAL[f.t];
-const fname=f=>!f?'nothing':f.t==='num'?'+'+f.v:f.t==='mult2'?'×2 Next':f.t==='total2'?'×2 Total':ABN[f.t];
+const fname=f=>!f?'nothing':f.t==='num'?'+'+f.v:f.t==='mult2'?'×2 Next':f.t==='total2'?'Hubris':ABN[f.t];
 
 function rndFace(){const tot=S.wNum+S.wMult+S.wAbil||1,r=Math.random()*tot;if(r<S.wNum)return {t:'num',v:1+rint(6)};if(r<S.wNum+S.wMult)return {t:Math.random()<.75?'mult2':'total2'};return {t:ABIL[rint(ABIL.length)]}}
 function makeLoadout(n=S.dice,f=S.faces){return Array.from({length:n},()=>Array.from({length:f},rndFace))}
@@ -466,17 +469,24 @@ const laneFaces=s=>G.lane[s].map(d=>d==null?null:face(s,d));
 
 /* ---------- resolution ---------- */
 function resolve(A,B,first,lg){
-  const F={p:A.slice(),c:B.slice()},n=A.length,sc={p:0,c:0},pend={p:1,c:1},ord=[first,oth(first)],steps=[],perm={p:A.map((_,j)=>j),c:B.map((_,j)=>j)},anch={p:false,c:false},rr={p:0,c:0};let prot={p:false,c:false};
+  const F={p:A.slice(),c:B.slice()},n=A.length,sc={p:0,c:0},pend={p:1,c:1},ord=[first,oth(first)],steps=[],perm={p:A.map((_,j)=>j),c:B.map((_,j)=>j)},anch={p:false,c:false},rr={p:0,c:0},hub={p:false,c:false},dev={p:0,c:0},thefts=[],gain=[];let prot={p:false,c:false};
   for(let i=0;i<n;i++){
-    const can={p:false,c:false},snuffed={p:false,c:false},stolen={p:false,c:false},np={p:false,c:false},out={p:null,c:null},ev=[];
+    const can={p:false,c:false},snuffed={p:false,c:false},stolen={p:false,c:false},np={p:false,c:false},out={p:null,c:null},ev=[],sc0={...sc};
     const pr=o=>prot[o]||!!(F[o][i]&&F[o][i].t==='shield');
+    // Covet: becomes a copy of the opponent's face in this slot before anything else happens; they keep theirs
+    for(const s of ord){const f=F[s][i],g=F[oth(s)][i];if(!f||f.t!=='covet')continue;
+      if(g&&g.t!=='covet'){F[s][i]={...g,cov:1};if(lg)ev.push(`${LN[s]}: Covet copies ${POS(oth(s))} ${fname(g)}.`)}
+      else if(lg){out[s]={x:'fizzle',k:'bad'};ev.push(`${LN[s]}: Covet finds nothing to copy.`)}}
     for(const s of ord){const f=F[s][i],o=oth(s);if(!f||f.t!=='lock'||can[s])continue;
-      if(pr(o)){if(lg){out[s]={x:'blocked',k:'bad'};ev.push(`${LN[s]}: Lock is blocked by Shield.`)}}
-      else{can[o]=true;if(lg){out[s]={x:'lock',k:'ab'};ev.push(`${LN[s]}: Lock cancels ${fname(F[o][i])}.`)}}}
+      if(pr(o)){if(lg){out[s]={x:'blocked',k:'bad'};ev.push(`${LN[s]}: Slumber is blocked by Shield.`)}}
+      else{can[o]=true;if(lg){out[s]={x:'slumber',k:'ab'};ev.push(`${LN[s]}: Slumber puts ${fname(F[o][i])} to sleep.`)}}}
     const took={p:null,c:null},who=o=>POS(o);
     for(const s of ord){const f=F[s][i],o=oth(s),g=F[o][i];if(!f||f.t!=='steal'||can[s]||stolen[s])continue;
-      if(g&&!can[o]&&!pr(o)){stolen[o]=true;took[s]=g;if(lg){out[s]={x:'steal',k:'ab'};ev.push(`${LN[s]}: Steal takes ${who(o)} ${fname(g)}${g.t==='lock'?', which already resolved':g.t==='steal'?', so it never fires':''}.`)}}
+      if(g&&!can[o]&&!pr(o)){stolen[o]=true;took[s]=g;thefts.push({s,i,orig:perm[o][i],face:g});if(lg){out[s]={x:'steal',k:'ab'};ev.push(`${LN[s]}: Steal takes ${who(o)} ${fname(g)}${g.t==='lock'?', which already resolved':g.t==='steal'?', so it never fires':''}.`)}}
       else if(lg){out[s]={x:pr(o)?'blocked':'fizzle',k:'bad'};ev.push(`${LN[s]}: Steal ${pr(o)?'is blocked by Shield':'finds nothing left to take'}.`)}}
+    for(const s of ord){const f=F[s][i],o=oth(s),g=F[o][i];if(!f||f.t!=='devour'||can[s]||stolen[s])continue;
+      if(g&&!can[o]&&!stolen[o]&&!pr(o)){stolen[o]=true;const v=g.t==='num'?g.v:0;sc[s]+=v;dev[s]+=v;if(lg){out[s]={x:'devour +'+v,k:'ab'};ev.push(`${LN[s]}: Devour eats ${POS(o)} ${fname(g)}${v?` and gains ${v}`:''}.`)}}
+      else if(lg){out[s]={x:g&&pr(o)?'blocked':'fizzle',k:'bad'};ev.push(`${LN[s]}: Devour ${g&&pr(o)?'is blocked by Shield':'finds nothing to eat'}.`)}}
     const snuff=(s,g,own)=>{const o=oth(s);
       if(pr(o)){if(lg){out[s]={x:'blocked',k:'bad'};ev.push(`${LN[s]}: Snuff is blocked by Shield.`)}return}
       const hitFace=own&&g&&(g.t==='mult2'||g.t==='total2')&&!can[o]&&!stolen[o],hitPend=pend[o]>1;
@@ -491,34 +501,35 @@ function resolve(A,B,first,lg){
       if(f&&!can[s]&&!stolen[s]){if(f.t==='snuff')snuff(s,F[o][i],true);else if(f.t==='shield')shield(s,true);else if(f.t==='anchor')anchor(s,true);else if(f.t==='reroll')bonus(s,true)}
       const t=took[s];if(t){if(t.t==='snuff')snuff(s,null,false);else if(t.t==='shield')shield(s,false);else if(t.t==='anchor')anchor(s,false);else if(t.t==='reroll')bonus(s,false)}}
     // order faces: Reverse flips the opponent's unresolved slots, Swap trades their next two. Anchor stops both; a shielded slot stays put.
-    const reorder=(s,kind,own)=>{const o=oth(s),nm=kind==='reverse'?'Reverse':'Swap';
+    const reorder=(s,kind,own)=>{const o=oth(s),nm=kind==='reverse'?'Reverse':'Allure';
       if(anch[o]){if(lg){if(own)out[s]={x:'anchored',k:'bad'};ev.push(`${LN[s]}: ${nm} fails, ${who(o)} bones are anchored.`)}return}
       let idx=[];for(let j=i+1;j<n;j++)if(!(j===i+1&&np[o]))idx.push(j);
       if(kind==='swap')idx=idx.slice(0,2);
       if(idx.length<2){if(lg){if(own)out[s]={x:'fizzle',k:'bad'};ev.push(`${LN[s]}: ${nm} has nothing left to move.`)}return}
       const fv=idx.map(j=>F[o][j]),pv=idx.map(j=>perm[o][j]);fv.reverse();pv.reverse();
       idx.forEach((j,k)=>{F[o][j]=fv[k];perm[o][j]=pv[k]});
-      if(lg){if(own)out[s]={x:kind,k:'ab'};ev.push(kind==='reverse'?`${LN[s]}: Reverse flips ${who(o)} slots ${idx[0]+1} to ${idx[idx.length-1]+1}.`:`${LN[s]}: Swap trades ${who(o)} slots ${idx[0]+1} and ${idx[1]+1}.`)}};
+      if(lg){if(own)out[s]={x:kind==='swap'?'allure':kind,k:'ab'};ev.push(kind==='reverse'?`${LN[s]}: Reverse flips ${who(o)} slots ${idx[0]+1} to ${idx[idx.length-1]+1}.`:`${LN[s]}: Allure trades ${who(o)} slots ${idx[0]+1} and ${idx[1]+1}.`)}};
     for(const s of ord){const f=F[s][i];
       if(f&&!can[s]&&!stolen[s]&&(f.t==='reverse'||f.t==='swap'))reorder(s,f.t,true);
       const t=took[s];if(t&&(t.t==='reverse'||t.t==='swap'))reorder(s,t.t,false)}
     const score=(s,f,tk)=>{const pre=tk?'stolen ':'';
       if(f.t==='num'){const v=f.v*pend[s];sc[s]+=v;if(lg){out[s]={x:(tk?'stole ':'')+'+'+v,k:'good'};ev.push(`${LN[s]}: ${tk?'stolen ':''}${f.v}${pend[s]>1?' ×'+pend[s]:''} = ${v}.`)}pend[s]=1}
       else if(f.t==='mult2'){const had=pend[s]>1;pend[s]=2;if(lg){out[s]=had?{x:'no stack',k:'bad'}:{x:(tk?'stole ':'')+'next ×2',k:'mult'};ev.push(had?`${LN[s]}: ${pre}×2 Next is wasted, one is already pending.`:`${LN[s]}: ${pre}×2 Next, next number ×2.`)}}
-      else if(f.t==='total2'){const b=sc[s];sc[s]*=2;if(lg){out[s]={x:(tk?'stole ':'')+'total ×2',k:'mult'};ev.push(`${LN[s]}: ${pre}×2 Total, ${b} doubled to ${sc[s]}.`)}}};
+      else if(f.t==='total2'){const b=sc[s];sc[s]*=2;hub[s]=true;if(lg){out[s]={x:(tk?'stole ':'')+'hubris ×2',k:'mult'};ev.push(`${LN[s]}: ${pre}Hubris, ${b} doubled to ${sc[s]}. If ${isYou(LN[s])?'you lose':LN[s]+' loses'} this round, the damage doubles.`)}}
+      else if(f.t==='fury'){const gap=Math.min(10,Math.max(0,sc[oth(s)]-sc[s]));sc[s]+=gap;if(lg){out[s]=gap?{x:(tk?'stole ':'')+'fury +'+gap,k:'good'}:{x:'calm',k:'bad'};ev.push(gap?`${LN[s]}: ${pre}Fury, behind by ${gap}, scores ${gap}.`:`${LN[s]}: ${pre}Fury does nothing while ahead.`)}}};
     for(const s of ord){const f=F[s][i];if(!f)continue;
       if(can[s]){if(lg)out[s]={x:'locked',k:'bad'};continue}
       if(snuffed[s]){if(lg)out[s]={x:'snuffed',k:'bad'};continue}
       if(stolen[s]){if(lg)out[s]={x:'stolen',k:'bad'};continue}
       score(s,f,false);
       if(took[s])score(s,took[s],true)}
-    prot=np;
+    prot=np;gain.push({p:sc.p-sc0.p,c:sc.c-sc0.c});
     if(lg)steps.push({out,sc:{...sc},ev,perm:{p:perm.p.slice(),c:perm.c.slice()}});
   }
-  return {p:sc.p,c:sc.c,steps,rr};
+  return {p:sc.p,c:sc.c,steps,rr,hub,dev,thefts,gain};
 }
 
-function applyRound(st,sp,scc){
+function applyRound(st,sp,scc,hub){
   const w=sp>scc?'p':scc>sp?'c':null;
   if(S.mode==='rounds'){if(w)st.wins[w]++;else if(S.tie==='both'){st.wins.p++;st.wins.c++}
     const pw=st.wins.p>=S.roundsToWin,cw=st.wins.c>=S.roundsToWin;
@@ -526,7 +537,7 @@ function applyRound(st,sp,scc){
   if(S.mode==='race'){if(w||S.tie!=='replay'){st.total.p+=sp;st.total.c+=scc}
     const pw=st.total.p>=S.raceTarget,cw=st.total.c>=S.raceTarget;
     if(pw&&cw)return st.total.p>st.total.c?'p':st.total.c>st.total.p?'c':null;return pw?'p':cw?'c':null}
-  if(w)st.hp[oth(w)]=Math.max(0,st.hp[oth(w)]-Math.abs(sp-scc));
+  if(w)st.hp[oth(w)]=Math.max(0,st.hp[oth(w)]-Math.abs(sp-scc)*(hub&&hub[oth(w)]?2:1));
   return st.hp.p<=0?'c':st.hp.c<=0?'p':null;
 }
 
@@ -583,6 +594,9 @@ function startRound(){
   G.lane={p:Array(ND()).fill(null),c:Array(ND()).fill(null)};
   G.placed={p:Array(ND()).fill(false),c:Array(ND()).fill(false)};
   G.first=pickFirst();G.order=buildOrder(G.first);G.ti=0;G.res=null;G.step=-1;G.phase='ready';G.sel=null;G.lastRound=null;G.tf={};
+  if(G.envy){G.load.c[G.envy.d][G.envy.idx]=G.envy.orig;G.envy=null}
+  G.sleep=G.boss&&G.boss.rule==='sleep'?rint(ND()):null;
+  if(G.sleep!=null)log(`${G.boss.name} puts your slot ${G.sleep+1} to sleep this round.`,'c');
   log(`Round ${G.round}: ${LN[G.first]} ${isYou(LN[G.first])?'place':'places'} first.`,'head');
   render();
 }
@@ -666,9 +680,25 @@ function autoPlace(){
   log('Time ran out, so a bone was placed for you.','p');
   place('p',G.sel!=null?G.sel:ds[rint(ds.length)],ss[rint(ss.length)]);
 }
+function lustSwap(){
+  const L=G.lane.p,B=laneFaces('c'),fa=t=>t.map(d=>d==null?null:face('p',d)),r0=resolve(fa(L),B,G.first,false);let best=null,bv=r0.p-r0.c;
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const t=L.slice();[t[i],t[j]]=[t[j],t[i]];const r=resolve(fa(t),B,G.first,false);if(r.p-r.c<bv){bv=r.p-r.c;best=[i,j]}}
+  if(best){[L[best[0]],L[best[1]]]=[L[best[1]],L[best[0]]];log(`${G.boss.name} trades your slots ${best[0]+1} and ${best[1]+1}.`,'c')}else log(`${G.boss.name} finds nothing worth trading.`,'c');
+}
+function envyCopy(){
+  const A=laneFaces('p');let bi=-1,bv=-1;A.forEach((f,i)=>{if(f&&f.t!=='blank'&&val(f)>bv){bv=val(f);bi=i}});if(bi<0)return;
+  let wi=-1,wv=Infinity;G.lane.c.forEach((d,i)=>{if(d==null)return;const v=val(face('c',d));if(v<wv){wv=v;wi=i}});if(wi<0)return;
+  const d=G.lane.c[wi],idx=G.rolled.c[d];G.envy={d,idx,orig:G.load.c[d][idx]};G.load.c[d][idx]=clone(A[bi]);
+  log(`${G.boss.name} covets your ${fname(A[bi])} and copies it into its slot ${wi+1}.`,'c');
+}
 function startResolve(){
   stopClock();G.phase='resolve';G.sel=null;
-  G.res=resolve(laneFaces('p'),laneFaces('c'),G.first,true);G.step=-1;
+  const rule=G.boss&&G.boss.rule;
+  if(rule==='lust')lustSwap();
+  if(rule==='envy')envyCopy();
+  const A=laneFaces('p');if(G.sleep!=null&&A[G.sleep])A[G.sleep]={t:'blank'};
+  G.res=resolve(A,laneFaces('c'),G.first,true);G.step=-1;
+  if(G.sleep!=null&&G.res.steps[G.sleep])G.res.steps[G.sleep].out.p={x:'asleep',k:'bad'};
   log('Lanes resolve.','head');render();later(stepRes,500);
 }
 function stepRes(){
@@ -684,16 +714,27 @@ function skipRes(){
 function finishRound(){
   if(G.phase!=='resolve')return;
   if(G.chal){chalDone();return}
-  const {p,c}=G.res,rw=p>c?'p':c>p?'c':null,w=applyRound(G,p,c);
-  G.lastRound={p,c,rw};G.bonusRR=G.res.rr||{p:0,c:0};
+  const r=G.res,{p,c}=r,rw=p>c?'p':c>p?'c':null,hub=rw&&r.hub&&r.hub[oth(rw)];let w,dmg=rw?Math.abs(p-c)*(hub?2:1):0;
   log(rw?`${WIN(rw)} round ${G.round}, ${Math.max(p,c)} to ${Math.min(p,c)}.`:`Round ${G.round} is a tie at ${p}.`,'head');
-  if(S.mode==='hp'&&rw)log(`${TAKE(oth(rw))} ${Math.abs(p-c)} damage.`);
+  if(hub)log(`Hubris: ${isYou(LN[oth(rw)])?'you lost':LN[oth(rw)]+' lost'} anyway, so the damage doubles.`);
+  if(G.boss){const b=G.boss;
+    if(b.rule==='pride'&&rw==='p'){const raw=r.gain.reduce((a,g)=>a+(g.p-g.c>=3?g.p-g.c:0),0);dmg=raw*(hub?2:1);log(dmg?`${b.name} only feels the slots you won by 3 or more.`:`${b.name} shrugs off every narrow win.`,'c')}
+    if(b.rule==='wrath'&&rw==='c'){const k=2-G.hp.c/G.maxhp.c;if(k>1.05){dmg=Math.round(dmg*k);log(`${b.name}'s wrath grows: ×${k.toFixed(1)} damage.`,'c')}}
+    if(rw)G.hp[oth(rw)]=Math.max(0,G.hp[oth(rw)]-dmg);
+    if(b.rule==='heal'&&r.dev.c>0&&G.hp.c>0){const h=Math.min(r.dev.c,G.maxhp.c-G.hp.c);if(h>0){G.hp.c+=h;log(`${b.name} heals ${h} from what it devoured.`,'c')}}
+    if(b.rule==='keep')r.thefts.filter(t=>t.s==='c').forEach(t=>{const d=G.lane.p[t.orig];if(d==null)return;const idx=G.rolled.p[d];G.load.p[d][idx]={t:'blank'};
+      const cd=G.lane.c[t.i],bone=cd!=null?G.load.c[cd]:null;if(bone){const ks=bone.map((f,k)=>k).filter(k=>bone[k].t!=='steal');if(ks.length)bone[ks[rint(ks.length)]]=clone(t.face)}
+      log(`${b.name} keeps your ${fname(t.face)}. Your bone ${d+1} has an empty face for the rest of the fight.`,'c')});
+    w=G.hp.p<=0?'c':G.hp.c<=0?'p':null;
+  }else w=applyRound(G,p,c,r.hub);
+  G.lastRound={p,c,rw,dmg};G.bonusRR=r.rr||{p:0,c:0};
+  if(S.mode==='hp'&&rw)log(`${TAKE(oth(rw))} ${dmg} damage.`);
   if(w){endMatch(w,'score');return}
   G.phase='roundEnd';render();
 }
 function endMatch(w,why){
   clearTimers();stopClock();G.phase='over';
-  if(G.boss){G.result={w,why,d:0};log(`${WIN(w)} the boss fight.`,'head');render();bossDone(w);return}
+  if(G.boss){G.result={w,why,d:0};log(`${WIN(w)} the fight.`,"head");render();bossDone(w);return}
   const d=(w==='p'?1:-1)*S.stake*G.mult;sessionLP+=d;try{localStorage.setItem('rb-lp',sessionLP)}catch(e){}
   G.result={w,why,d};
   log(`${WIN(w)} the match${why==='fold'?' by fold':''}: ${d>0?'+':''}${d} LP.`,'head');
@@ -707,7 +748,7 @@ const SKINS=[['classic','Classic','Common',0],['swirl','Swirl resin','Common',0]
 const SKD=Object.fromEntries(SKINS.map(([k,n,t,a],i)=>[k,{i,n,t,a}]));
 const LEG={resin:'swirl',molten:'ember',holo:'gem',nebula:'galaxy'};
 const SKF=32,SKA=128,SKS1=192,SKFALL={swirl:'h',metal:'d',gem:'l',galaxy:'l',ember:'l'};
-const ICON={lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',steal:'<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.2-3.8a1.5 1.5 0 0 1 2.5-1.6L7 15"/>',shield:'<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/>',snuff:'<path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/><path d="M4 4l16 16"/>',reverse:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',swap:'<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="M17 12l4 4-4 4"/><path d="M21 16H7"/>',reroll:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><path d="M12 9v6M9 12h6"/>',anchor:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14"/><path d="M8 11h8"/><path d="M5 13a7 7 0 0 0 14 0"/>'};
+const ICON={lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',steal:'<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.2-3.8a1.5 1.5 0 0 1 2.5-1.6L7 15"/>',shield:'<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/>',snuff:'<path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/><path d="M4 4l16 16"/>',reverse:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',swap:'<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="M17 12l4 4-4 4"/><path d="M21 16H7"/>',reroll:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><path d="M12 9v6M9 12h6"/>',anchor:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14"/><path d="M8 11h8"/><path d="M5 13a7 7 0 0 0 14 0"/>',devour:'<path d="M3 9c4-4 14-4 18 0"/><path d="M3 15c4 4 14 4 18 0"/><path d="M6 9l2 3 2-3 2 3 2-3 2 3 2-3"/><path d="M6 15l2-3 2 3 2-3 2 3 2-3 2 3"/>',covet:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',fury:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'};
 const icon=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
 const FS=`precision highp float;
 uniform float uPhase,uSeed,uSize,uLit;uniform int uSkin;
@@ -1400,7 +1441,7 @@ gl_FragColor=post(vec4(clamp(col,0.,1.)*cov,cov),ro,rd,md,t);}`;
       const txt=(s,font,yy)=>{x.font=font;if(grow){x.lineWidth=grow*2;x.strokeText(s,cx,yy)}x.fillText(s,cx,yy)};
       if(f.t==='num')txt(String(f.v),`800 ${S*.54}px ${F}`,cy+S*.03);
       else if(f.t==='blank')txt('?',`800 ${S*.5}px ${F}`,cy+S*.03);
-      else if(f.t==='mult2'||f.t==='total2'){txt('×2',`800 ${S*.36}px ${F}`,cy-S*.06);txt(f.t==='mult2'?'NEXT':'TOTAL',`700 ${S*.12}px ${F}`,cy+S*.22)}
+      else if(f.t==='mult2'||f.t==='total2'){txt('×2',`800 ${S*.36}px ${F}`,cy-S*.06);txt(f.t==='mult2'?'NEXT':'HUBRIS',`700 ${S*.12}px ${F}`,cy+S*.22)}
       else{x.save();x.translate(cx-S*.2,cy-S*.29);x.scale(S*.4/24,S*.4/24);x.lineWidth=2.6+grow*2/(S*.4/24);x.stroke(new Path2D(iconPath(f.t)));x.restore();txt(ABN[f.t].toUpperCase(),`700 ${S*.12}px ${F}`,cy+S*.26)}
       x.restore()});
     const a=mk(),b=mk(),o=mk();draw(a.getContext('2d'),0);draw(b.getContext('2d'),S*.045);
@@ -1472,10 +1513,10 @@ function lightFace(el){
 /* ---------- rendering ---------- */
 function dieHTML(f,sk,d3){
   if(sk&&sk.k&&sk.k!=='classic'){
-    const t=f.t,inner=t==='blank'?'<b>?</b>':t==='num'?`<b>${f.v}</b>`:t==='mult2'?'<b>×2</b><i>next</i>':t==='total2'?'<b>×2</b><i>total</i>':`${icon(t)}<i>${ABN[t]}</i>`;
+    const t=f.t,inner=t==='blank'?'<b>?</b>':t==='num'?`<b>${f.v}</b>`:t==='mult2'?'<b>×2</b><i>next</i>':t==='total2'?'<b>×2</b><i>hubris</i>':`${icon(t)}<i>${ABN[t]}</i>`;
     const c=skCls(sk.k,sk.v,d3);return `<span class="die ${c}"${c.includes('xpend')?` data-xk="${sk.k}" data-un="${d3?1:0}"`:''}>${inner}</span>`;
   }
-  const inner=f.t==='blank'?'<b>?</b>':f.t==='num'?`<b>${f.v}</b>`:f.t==='mult2'?'<b>×2</b><i>next</i>':f.t==='total2'?'<b>×2</b><i>total</i>':`<b class="w">${ABN[f.t]}</b>`;
+  const inner=f.t==='blank'?'<b>?</b>':f.t==='num'?`<b>${f.v}</b>`:f.t==='mult2'?'<b>×2</b><i>next</i>':f.t==='total2'?'<b>×2</b><i>hubris</i>':`<b class="w">${ABN[f.t]}</b>`;
   return `<span class="die f-${f.t}${d3?' l3 g-classic':''}">${inner}</span>`;
 }
 function whoHTML(s){
@@ -1490,7 +1531,7 @@ function render(){
   $('#lp').textContent=`Session ${sessionLP>0?'+':''}${sessionLP} LP`;
   $('#sc-c').innerHTML=whoHTML('c');$('#sc-p').innerHTML=whoHTML('p');
   const cube=!S.doubleOn?'Double off':G.doublesUsed>=S.maxDoubles?'×2 used':G.cube?`Only ${G.cube==='p'?'you':NAME.c} can redouble`:'Either side can offer ×2';
-  $('#mid').innerHTML=G.chal?`<strong>Challenge</strong><span class="stake">Deal ${G.chal.hp}</span><div>${G.first==='p'?'You act':'Bot acts'} first</div>`:G.boss?`<strong>Round ${G.round}</strong><span class="stake">Warden</span><div>It lays out its lane first</div>`:`<strong>Round ${G.round}</strong><span class="stake">${S.stake*G.mult} LP</span><div>${cube}</div>`;
+  $('#mid').innerHTML=G.chal?`<strong>Challenge</strong><span class="stake">Deal ${G.chal.hp}</span><div>${G.first==='p'?'You act':'Bot acts'} first</div>`:G.boss?`<strong>Round ${G.round}</strong><span class="stake">${G.boss.boss?'Sin':'Foe'}</span><div>It lays out its lane first</div>`:`<strong>Round ${G.round}</strong><span class="stake">${S.stake*G.mult} LP</span><div>${cube}</div>`;
   const myTurn=G.phase==='place'&&turn()==='p';
   for(const s of ['p','c']){
     const pre=G.phase==='ready'||G.phase==='rolling';
@@ -1510,9 +1551,10 @@ function render(){
       const d=G.lane[s][pm?pm[i]:i];
       const showRes=G.res&&G.phase!=='place'&&G.step>=i;
       const o=showRes?G.res.steps[i].out[s]:null;
-      if(d==null){const open=s==='p'&&myTurn&&G.sel!=null;return `<button class="slot ${open?'open':''}" data-slot="${i}" ${open?'':'disabled'} aria-label="Slot ${i+1}">${i+1}</button>`}
+      const zz=s==='p'&&G.sleep===i&&!pm;
+      if(d==null){const open=s==='p'&&myTurn&&G.sel!=null;return `<button class="slot ${open?'open':''} ${zz?'asleep':''}" data-slot="${i}" ${open?'':'disabled'} aria-label="Slot ${i+1}${zz?', asleep: a bone here does nothing':''}">${zz?'<span class="zzz">asleep</span>':i+1}</button>`}
       const cls=G.phase==='resolve'?(G.step===i?'active':G.step>i?'past':''):'';
-      return `<div class="slot filled ${cls}" data-dd="${s}${d}">${dieHTML(face(s,d),skinOf(s,d))}${o?`<span class="res ${o.k}">${o.x}</span>`:''}</div>`;
+      return `<div class="slot filled ${cls} ${zz?'asleep':''}" data-dd="${s}${d}">${dieHTML(face(s,d),skinOf(s,d))}${o?`<span class="res ${o.k}">${o.x}</span>`:zz?'<span class="res bad">asleep</span>':''}</div>`;
     }).join('');
     if(flip)lane.querySelectorAll('[data-dd]').forEach(e=>{const b=before[e.dataset.dd];if(!b)return;const r=e.getBoundingClientRect(),dx=b.left-r.left,dy=b.top-r.top;if(Math.abs(dx)+Math.abs(dy)<2)return;
       e.style.transition='none';e.style.transform=`translate(${dx}px,${dy}px)`;e.getBoundingClientRect();e.style.transition='transform .55s cubic-bezier(.3,.7,.2,1)';e.style.transform=''});
@@ -1529,7 +1571,7 @@ function render(){
     else{st=ONLINE?`Waiting for ${NAME.c}…`:'CPU is thinking…';sub=`${ONLINE?NAME.c+' has':'It has'} ${G.rerolls.c} rerolls left.`}
   }else if(G.phase==='offer'){st=G.offerBy==='p'?`You offered ×2. Waiting for ${NAME.c}…`:`${NAME.c} offers ×2 stakes.`}
   else if(G.phase==='resolve'){st=`Resolving slot ${Math.max(1,G.step+1)} of ${ND()}`}
-  else if(G.phase==='roundEnd'){const l=G.lastRound;st=l.rw?`${uWIN(l.rw)} round ${G.round}, ${Math.max(l.p,l.c)} to ${Math.min(l.p,l.c)}. ${uTAKE(oth(l.rw))} ${Math.abs(l.p-l.c)} damage.`:`Tie at ${l.p}. No damage.`}
+  else if(G.phase==='roundEnd'){const l=G.lastRound;st=l.rw?`${uWIN(l.rw)} round ${G.round}, ${Math.max(l.p,l.c)} to ${Math.min(l.p,l.c)}. ${uTAKE(oth(l.rw))} ${l.dmg} damage.`:`Tie at ${l.p}. No damage.`}
   else if(G.phase==='over'){if(G.chal){st=G.result.w==='p'?'Solved!':'Not solved.';sub=`${G.res.p} to ${G.res.c}`}else{st=`${uWIN(G.result.w)} ${G.boss?'the fight':'the match'}.`;sub=G.boss?'':`${G.result.d>0?'+':''}${G.result.d} LP`}}
   if(S.showOdds&&!ONLINE&&G.odds!=null&&G.phase==='place')sub+=` Your estimated win chance: ${Math.round(G.odds*100)}%.`;
   $('#status').innerHTML=st+(sub?`<small>${sub}</small>`:'');
@@ -1542,23 +1584,26 @@ function render(){
   const lg=$('#log');lg.innerHTML=G.log.map(l=>`<li class="${l.cls}">${l.m}</li>`).join('');lg.scrollTop=lg.scrollHeight;
   $('#lane-name-c').textContent=ONLINE&&ONLINE.conn?`${ONLINE.oppRaw}'s lane`:G.boss||G.chal?`${NAME.c}'s lane`:'CPU lane';
   if(ONLINE&&ONLINE.conn&&APP!=='match')setView('match','pvp');
-  if(APP==='match')$('#subtitle').textContent=G.chal?`Challenge: ${G.chal.name}`:G.boss?`Warden: ${G.boss.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
+  if(APP==='match')$('#subtitle').textContent=G.chal?`Challenge: ${G.chal.name}`:G.boss?`${G.boss.boss?'Sin':'Foe'}: ${G.boss.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
   netSync();
   const one=s=>G.load[s].map((die,d)=>`<div class="lrow"><span>D${d+1}</span><div class="mini" style="--f:${die.length}">${die.map(x=>dieHTML(x,skinOf(s,d))).join('')}</div></div>`).join('');
   const on=!!(ONLINE&&ONLINE.conn);
-  $('#ld-note').textContent=G.chal?'The challenge sets both sides\' faces.':G.boss?'Your solo loadout against the warden\'s bones.':on?'Each player brings their own loadout.':(S.useCustom?'Your custom loadout. ':'Random loadout. ')+(S.mirror?'The CPU uses the same bones.':'The CPU has its own random bones.');
+  $('#ld-note').textContent=G.chal?'The challenge sets both sides\' faces.':G.boss?'Your bones against your foe\'s bones.':on?'Each player brings their own loadout.':(S.useCustom?'Your custom loadout. ':'Random loadout. ')+(S.mirror?'The CPU uses the same bones.':'The CPU has its own random bones.');
   $('#loadout').innerHTML=S.mirror&&!on&&!G.boss?one('p'):`<p style="margin:4px 0;color:var(--you)">Yours</p>${one('p')}<p style="margin:10px 0 4px;color:var(--cpu)">${on||G.boss?NAME.c:'CPU'}</p>${one('c')}`;
 }
 $('#legend').innerHTML=[
   [{t:'num',v:4},'Number: adds its value, times any pending multiplier.'],
   [{t:'mult2'},'×2 Next: your next number counts double. Does not stack.'],
-  [{t:'total2'},'×2 Total: doubles your running total.'],
-  [{t:'lock'},'Lock: cancels their face in this slot.'],
+  [{t:'total2'},'Hubris: doubles your running total. If you lose the round anyway, you take double damage.'],
+  [{t:'lock'},'Slumber: cancels their face in this slot.'],
   [{t:'steal'},'Steal: takes their face in this slot and uses it yourself.'],
-  [{t:'shield'},'Shield: this slot and your next slot are immune to Lock, Steal and Snuff.'],
+  [{t:'shield'},'Shield: this slot and your next slot are immune to Slumber, Steal, Devour and Snuff.'],
   [{t:'snuff'},'Snuff: cancels their multiplier in this slot and clears any pending ×2.'],
   [{t:'reverse'},'Reverse: flips the order of their unresolved slots.'],
-  [{t:'swap'},'Swap: trades their next two faces.'],
+  [{t:'swap'},'Allure: trades their next two faces.'],
+  [{t:'devour'},'Devour: eats their face in this slot and gains its number.'],
+  [{t:'covet'},'Covet: becomes a copy of their face in this slot; they keep theirs.'],
+  [{t:'fury'},'Fury: if you are behind at this slot, scores the gap (up to 10).'],
   [{t:'anchor'},'Anchor: your remaining bones can\'t be moved.'],
   [{t:'reroll'},'Reroll: +1 reroll next round. Scores nothing.']
 ].map(([f,t])=>`${dieHTML(f)}<span>${t}</span>`).join('');
@@ -1596,7 +1641,7 @@ function saveSettings(){
 
 
 /* ---------- loadout editor ---------- */
-const PAL=[1,2,3,4,5,6].map(v=>({t:'num',v})).concat([{t:'mult2'},{t:'total2'},{t:'lock'},{t:'steal'},{t:'shield'},{t:'snuff'},{t:'reverse'},{t:'swap'},{t:'anchor'},{t:'reroll'}]);
+const PAL=[1,2,3,4,5,6].map(v=>({t:'num',v})).concat([{t:'mult2'},{t:'total2'},{t:'lock'},{t:'steal'},{t:'shield'},{t:'snuff'},{t:'reverse'},{t:'swap'},{t:'anchor'},{t:'reroll'},{t:'devour'},{t:'covet'},{t:'fury'}]);
 const NETORD=[4,3,0,2,1,5];
 const palList=()=>ES&&ES.solo?PAL.concat([{t:'blank'}]):PAL;
 const SIDE=['front','back','right','left','top','bottom'];
@@ -1713,7 +1758,7 @@ function dInit(){
   dgl={c,gl,U};
 }
 const FAMBG={num:'#e8dcc2',mult2:'#8e0f19',total2:'#8e0f19',blank:'#d8caa8'},FAMINK={num:'#7a0d14',mult2:'#f4ead4',total2:'#f4ead4',blank:'#8a7658'};
-const ABC={lock:'#a9bbff',steal:'#ff9b7a',shield:'#5fd8c8',snuff:'#d4a8ff',reverse:'#f5e663',swap:'#9cf07a',anchor:'#cfd3e0',reroll:'#ffb35c'};
+const ABC={lock:'#a9bbff',steal:'#ff9b7a',shield:'#5fd8c8',snuff:'#d4a8ff',reverse:'#f5e663',swap:'#f39ad0',anchor:'#cfd3e0',reroll:'#ffb35c',devour:'#e0a05a',covet:'#7fe08a',fury:'#ff5a4a'};
 const skImgs={};
 function skImg(k,v){const key=k+'-'+v+'-u';skCls(k,v,1);const r=skDone[key];if(!r||!r.url)return null;
   let im=skImgs[key];if(!im){im=new Image();im.onload=()=>{for(const x in dTex)if(dTex[x].sk===key)dTex[x].dirty=true};im.src=r.url;skImgs[key]=im}return im.complete&&im.naturalWidth?im:null}
@@ -1726,7 +1771,7 @@ function drawFace(x,X,Y,S,f,sk){
   x.fillStyle=ink;x.strokeStyle=ink;x.textAlign='center';x.textBaseline='middle';const cx=X+S/2,cy=Y+S/2,F="'Grenze Gotisch', Georgia, serif";
   if(t==='num'){x.font=`800 ${S*.5}px ${F}`;x.fillText(String(f.v),cx,cy+S*.03)}
   else if(t==='blank'){x.font=`800 ${S*.5}px ${F}`;x.fillText('?',cx,cy+S*.03)}
-  else if(t==='mult2'||t==='total2'){x.font=`800 ${S*.34}px ${F}`;x.fillText('×2',cx,cy-S*.06);x.font=`600 ${S*.13}px ${F}`;x.fillText(t==='mult2'?'next':'total',cx,cy+S*.22)}
+  else if(t==='mult2'||t==='total2'){x.font=`800 ${S*.34}px ${F}`;x.fillText('×2',cx,cy-S*.06);x.font=`600 ${S*.13}px ${F}`;x.fillText(t==='mult2'?'next':'hubris',cx,cy+S*.22)}
   else if(sk){x.save();x.translate(cx-S*.21,cy-S*.29);x.scale(S*.42/24,S*.42/24);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D(ICON[t].replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"\/>/g,(m,a,b,r)=>`<path d="M${+a-+r} ${b}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0"/>`).replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+"\/>/g,(m,a,b,w,h)=>`<path d="M${a} ${b}h${w}v${h}h${-w}z"/>`).match(/d="([^"]+)"/g).map(z=>z.slice(3,-1)).join(' ')));x.restore();
     x.font=`600 ${S*.13}px ${F}`;x.fillText(ABN[t],cx,cy+S*.27)}
   else{x.font=`700 ${S*.17}px ${F}`;x.fillText(ABN[t],cx,cy)}
@@ -2006,9 +2051,9 @@ function openLobby(code){
 /* ======================= APP: points rolling, loadout, shop, battle ======================= */
 const fkey=f=>f.t==='num'?'n'+f.v:f.t;
 const fromKey=k=>k[0]==='n'&&k.length===2?{t:'num',v:+k[1]}:{t:k};
-const FKEYS=['n1','n2','n3','n4','n5','n6','mult2','total2','lock','steal','shield','snuff','reverse','swap','anchor','reroll'];
+const FKEYS=['n1','n2','n3','n4','n5','n6','mult2','total2','lock','steal','shield','snuff','reverse','swap','anchor','reroll','devour','covet','fury'];
 // face rarity: C Common, U Uncommon, R Rare, E Epic, I Infernal
-const RAR={n1:'C',n2:'C',n3:'U',n4:'U',n5:'R',lock:'R',shield:'R',reroll:'R',snuff:'R',n6:'E',mult2:'E',steal:'E',reverse:'E',swap:'E',anchor:'E',total2:'I'};
+const RAR={n1:'C',n2:'C',n3:'U',n4:'U',n5:'R',lock:'R',shield:'R',reroll:'R',snuff:'R',devour:'R',n6:'E',mult2:'E',steal:'E',reverse:'E',swap:'E',anchor:'E',covet:'E',fury:'E',total2:'I'};
 const TIERS=['C','U','R','E','I'],RNAME={C:'Common',U:'Uncommon',R:'Rare',E:'Epic',I:'Infernal'};
 const DUSTV={C:5,U:10,R:25,E:75,I:250},CRAFT={C:30,U:60,R:150,E:450,I:1500};
 const PACKS={bronze:{n:'Bronze',p:150,o:{C:60,U:30,R:9,E:1,I:0}},silver:{n:'Silver',p:450,o:{C:25,U:40,R:27,E:7.5,I:.5}},gold:{n:'Gold',p:1200,o:{C:0,U:25,R:45,E:26,I:4}}};
@@ -2024,10 +2069,11 @@ const SETBLURB={starter:'Resin, metal and glitter. Each skin comes in three colo
 // the shop sells items; an item with several colors is one card, and its colors are picked on the item page
 const SHOP=[{id:'starter',name:'Starter set',items:SKINS.filter(s=>s[0]!=='classic').map(([k,n,t])=>({key:k,n,t,vars:SKV.filter(x=>x.k===k)}))}]
   .concat(XS.SETS.map(set=>({id:set.id,name:set.name+' set',items:set.skins.map(s=>({key:'x'+s.id,n:s.cls,sub:s.name,t:s.tier,vars:[SKBY['x'+s.id]]}))})));
-const PTXT={num:'Adds its value, times a pending ×2.',mult2:'Your next number counts double. Does not stack.',total2:'Doubles your running total.',
- lock:'Cancels the opponent\'s face in the same slot.',steal:'Takes the opponent\'s face in the same slot and plays it for you.',shield:'This slot and your next one can\'t be hit by Lock, Steal or Snuff.',
+const PTXT={num:'Adds its value, times a pending ×2.',mult2:'Your next number counts double. Does not stack.',total2:'Doubles your running total. If you lose the round anyway, you take double damage.',
+ devour:'Eats the opponent\'s face in the same slot and gains its number.',covet:'Becomes a copy of the opponent\'s face in the same slot. They keep theirs.',fury:'If you are behind at this slot, scores the gap (up to 10).',
+ lock:'Cancels the opponent\'s face in the same slot.',steal:'Takes the opponent\'s face in the same slot and plays it for you.',shield:'This slot and your next one can\'t be hit by Slumber, Steal, Devour or Snuff.',
  snuff:'Cancels the opponent\'s multiplier in the same slot and clears their pending ×2.',reverse:'Flips the order of the opponent\'s remaining slots.',swap:'Trades the opponent\'s next two faces.',
- anchor:'Your remaining bones can\'t be moved by Reverse or Swap.',reroll:'+1 reroll next round.',blank:'Empty face. Scores nothing.'};
+ anchor:'Your remaining bones can\'t be moved by Reverse or Allure.',reroll:'+1 reroll next round.',blank:'Empty face. Scores nothing.'};
 const ptxt=f=>PTXT[f.t]||'';
 const isAbil=f=>f&&f.t!=='num'&&f.t!=='mult2'&&f.t!=='total2';
 
@@ -2112,15 +2158,16 @@ function tumble(items,dur,done){
 
 /* ---------- screens ---------- */
 const presetOpts=sel=>SO.presets.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
-const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX'],ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth'];
-// you climb from the outermost ring up; each warden you beat lifts you one ring closer to the surface
-function ringNow(){const i=BOSSES.findIndex(b=>!SO.boss[b.id]);return i<0?BOSSES.length:i}
+// you climb from ring I (Sloth) up to ring VII (Pride), then out
+function ringNow(){const i=RINGS.findIndex((r,ri)=>!sinBeaten(ri));return i<0?RINGS.length:i}
+function nextFoe(){return FOES.find(f=>!SO.boss[f.id])||null}
 function ringHTML(){
-  const i=ringNow(),n=BOSSES.length,esc=i>=n,num=n-i,b=BOSSES[i];
-  const rings=Array.from({length:n},(_,k)=>{const sz=100-k*14,cur=!esc&&k===n-num,done=k<i;return `<span class="rg ${cur?'cur':done?'done':''}" style="--sz:${sz}%"></span>`}).join('');
-  return `<div class="rring"><div class="remb" role="img" aria-label="${esc?'Escaped':'Ring '+num+' of '+n}">${rings}<b>${esc?'☩':ROMAN[num-1]}</b></div>
-  <div class="rtxt">${esc?`<small>The surface</small><h2>You escaped</h2><p>Keep casting for souls, or fight the wardens again.</p>`:`<small>The ${ORD[num-1]} ring</small><h2>${b.ring}</h2><p>${esc?'':b.name} bars the way up.</p>`}</div>
-  ${esc?'':`<button class="btn ghost sm" data-act="p-boss" data-k="${b.id}">Fight</button>`}</div>`;
+  const ri=ringNow(),n=RINGS.length,out=ri>=n,f=nextFoe(),R=RINGS[ri];
+  const rings=Array.from({length:n},(_,k)=>{const sz=100-k*11,cur=!out&&k===ri,done=k<ri;return `<span class="rg ${cur?'cur':done?'done':''}" style="--sz:${sz}%"></span>`}).join('');
+  const beaten=out?0:R.foes.filter(x=>SO.boss[x.id]).length;
+  return `<div class="rring"><div class="remb" role="img" aria-label="${out?'Escaped':'Ring '+(ri+1)+' of '+n}">${rings}<b>${out?'✦':ROMAN[ri]}</b></div>
+  <div class="rtxt">${out?`<small>The surface</small><h2>You escaped</h2><p>Keep casting for souls, or face the sins again from the Battle tab.</p>`:`<small>Ring ${ROMAN[ri]} of ${ROMAN[n-1]}</small><h2>The Ring of ${R.sin}</h2><p>${f.boss?`<b>${f.name}</b> waits.`:`Next: <b>${f.name}</b> · ${beaten+1} of 4`}</p>`}</div>
+  ${out?'':`<button class="btn ghost sm" data-act="p-boss" data-k="${f.id}">Fight</button>`}</div>`;
 }
 function rollView(){
   const p=preById(SO.ptsPreset),dice=presetDice(p),ph=PR.phase,dl=dailyLeft();
@@ -2164,31 +2211,75 @@ function shopView(){
   return seg+craftView()}
 function craftView(){
   return `<p class="hint chint">Burn spare faces to ash, then spend ash to craft the faces you want.</p><div class="clist">${FKEYS.map(k=>{const f=fromKey(k),r=RAR[k],own=SO.inv[k]||0,sp=spare(k);
-    return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)} <span class="tier t-${RNAME[r]}">${RNAME[r]}</span></b><span class="cown">Own ${own} · spare ${sp}</span></div><div class="cbtns"><button class="mbtn" data-act="p-craft" data-k="${k}" ${SO.dust>=CRAFT[r]?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="p-break" data-k="${k}" ${sp>0?'':'disabled'}>+${DUSTV[r]} ash</button></div></div>`}).join('')}</div>`;
+    const lk=!faceUnlocked(k);return `<div class="crow ${own?'':'none'}">${dieHTML(f)}<div class="cinfo"><b>${fname(f)} <span class="tier t-${RNAME[r]}">${RNAME[r]}</span></b><span class="cown">${lk?`Beat ${RINGS[SINFACE[k]].sin} to unlock`:`Own ${own} · spare ${sp}`}</span></div><div class="cbtns"><button class="mbtn" data-act="p-craft" data-k="${k}" ${SO.dust>=CRAFT[r]&&!lk?'':'disabled'}>Craft ${CRAFT[r]}</button><button class="mbtn" data-act="p-break" data-k="${k}" ${sp>0?'':'disabled'}>+${DUSTV[r]} ash</button></div></div>`}).join('')}</div>`;
 }
-const BOSSES=[
-  {id:'pip',name:'Pilfer the Imp',ring:'The Pit of Thieves',hp:30,you:40,skin:'swirl-1',pts:300,pack:'bronze',desc:'Steals your best faces.',dice:['n2 n3 steal n4 steal n2','n3 steal n3 n4 n2 n5','n1 n4 n4 steal n3 n2']},
-  {id:'warden',name:'The Iron Gaoler',ring:'The Iron Gaol',hp:45,you:40,skin:'metal-0',pts:600,pack:'silver',desc:'Locks your slots and hides behind shields.',dice:['n4 lock n4 shield n5 n3','shield n4 n5 lock n3 n4','n5 n4 lock n4 n5 shield']},
-  {id:'fortune',name:'Mammon\'s Croupier',ring:'The Gambling Hell',hp:55,you:40,skin:'gem-1',pts:900,pack:'silver',desc:'Stacks multipliers. Snuff them.',dice:['mult2 n4 n5 total2 n3 n6','n5 mult2 n4 n6 mult2 n3','total2 n3 n5 mult2 n4 n6']},
-  {id:'trick',name:'The Deceiver',ring:'The Hall of Mirrors',hp:60,you:40,skin:'galaxy-2',pts:1200,pack:'gold',desc:'Flips and trades your lane. Anchor down.',dice:['reverse n4 n5 swap n4 n6','swap n5 n4 reverse n6 n3','n5 anchor n6 swap n4 snuff']},
-  {id:'wyrm',name:'The Ember Wyrm',ring:'The Burning Gate',hp:80,you:40,skin:'ember-0',pts:2000,pack:'gold',desc:'Huge numbers and doubled totals.',dice:['n6 n5 total2 n6 snuff n5','n6 lock n6 n5 total2 n6','n5 n6 n6 mult2 n5 lock']}
+// the climb out of Hell: seven rings, each with three regular foes and its sin as the boss
+const RINGS=[
+ {id:'sloth',sin:'Sloth',skin:'swirl-2',foes:[
+  {id:'r1a',name:'Drowsy Imp',hp:5,desc:'Half asleep. Its Slumber cancels one of your faces.',dice:['n1 n2 n1 lock n2 n1','n2 n1 n2 n1 lock n1','n1 n1 n2 n2 n1 n2']},
+  {id:'r1b',name:'Idle Shade',hp:6,desc:'Snuffs your multipliers and puts faces to sleep.',dice:['n2 lock n1 n2 snuff n1','n1 n2 n2 lock n1 n2','n2 n1 snuff n2 n1 n2']},
+  {id:'r1c',name:'Sluggard',hp:6,desc:'Slow and heavy, with Slumber on every bone.',dice:['n2 n2 lock n2 n1 n2','lock n2 n1 n3 n1 n2','n3 n1 n2 lock n1 n2']},
+  {id:'r1x',boss:1,rule:'sleep',name:'Belphegor, Sloth',skin:'xmoon',hp:8,pack:'bronze',desc:'Puts one of your slots to sleep before every round. A bone placed there does nothing.',dice:['n1 n2 lock n1 n2 n1','n2 n1 n1 lock n1 n2','n1 n2 n2 n1 lock n1']}]},
+ {id:'gluttony',sin:'Gluttony',skin:'swirl-0',foes:[
+  {id:'r2a',name:'Gorger Grub',hp:6,desc:'All appetite: big numbers and plenty of HP.',dice:['n1 n2 n2 n1 n3 n1','n2 n1 n3 n1 n2 n1','n1 n1 n2 n3 n2 n1']},
+  {id:'r2b',name:'Maw Fiend',hp:7,desc:'Devours your face in its slot and gains its number.',dice:['n2 devour n1 n2 n1 n3','n1 n2 devour n2 n3 n1','devour n2 n2 n1 n2 n1']},
+  {id:'r2c',name:'Swollen Glutton',hp:8,desc:'Even more HP, and it eats.',dice:['n3 n1 devour n2 n1 n3','n2 n2 n2 devour n1 n2','n2 devour n2 n1 n2 n2']},
+  {id:'r2x',boss:1,rule:'heal',name:'Beelzebub, Gluttony',skin:'xjupiter',hp:10,pack:'bronze',desc:'Heals by everything it devours.',dice:['n1 devour n2 n1 devour n1','n2 n1 n1 devour n2 n1','devour n2 n1 n1 n2 n1']}]},
+ {id:'greed',sin:'Greed',skin:'metal-1',foes:[
+  {id:'r3a',name:'Pilfer the Imp',hp:8,desc:'Steals your best faces.',dice:['n1 n2 steal n3 steal n1','n2 steal n2 n3 n1 n4','n1 n3 n3 steal n2 n1']},
+  {id:'r3b',name:'Hoarder',hp:9,desc:'Shields its pile and steals from yours.',dice:['n3 shield n2 n3 steal n2','shield n3 n2 n4 n2 steal','n2 n3 steal shield n3 n2']},
+  {id:'r3c',name:'Cutpurse',hp:10,desc:'Steals, then trades your next faces with Allure.',dice:['steal n3 swap n2 n3 n4','n3 steal n2 n4 swap n2','n4 n2 steal n3 n2 swap']},
+  {id:'r3x',boss:1,rule:'keep',name:'Mammon, Greed',skin:'metal-0',hp:13,pack:'silver',desc:'Keeps every face it steals for the rest of the fight.',dice:['n2 steal n2 steal n1 n1','steal n2 n1 n3 steal n1','n3 n1 steal n2 n2 steal']}]},
+ {id:'lust',sin:'Lust',skin:'gem-1',foes:[
+  {id:'r4a',name:'Temptress Imp',hp:10,desc:'Allure trades your next two faces.',dice:['n4 swap n2 n4 n4 n3','swap n4 n4 n3 n3 n3','n3 n3 swap n5 n2 n4']},
+  {id:'r4b',name:'Siren',hp:11,desc:'Reverse flips your lane behind it.',dice:['reverse n4 n4 n3 n3 n5','n5 reverse n3 n4 n2 n5','n4 n4 n3 reverse n4 n4']},
+  {id:'r4c',name:'Incubus',hp:13,desc:'Allure, Reverse and ×2 Next.',dice:['swap n5 mult2 n3 reverse n5','mult2 n4 swap n4 n4 n2','n5 reverse n3 mult2 n5 n3']},
+  {id:'r4x',boss:1,rule:'lust',name:'Asmodeus, Lust',skin:'xruby',hp:16,pack:'silver',desc:'After you place, it trades two of your slots to its liking.',dice:['n5 swap n4 mult2 n5 reverse','reverse n5 n4 n5 swap n4','n4 mult2 n5 swap n5 n4']}]},
+ {id:'envy',sin:'Envy',skin:'gem-2',foes:[
+  {id:'r5a',name:'Green-eyed Imp',hp:11,desc:'Covet copies your face in its slot.',dice:['n4 covet n4 n4 covet n2','covet n5 n3 n4 n4 n3','n5 n3 covet n3 n4 n4']},
+  {id:'r5b',name:'Mimic',hp:13,desc:'Copies you from behind a Shield.',dice:['covet shield n5 n4 n5 covet','n5 covet n4 shield n5 n4','shield n5 covet n5 n4 n5']},
+  {id:'r5c',name:'Begrudger',hp:14,desc:'Copies you and snuffs your multipliers.',dice:['covet n5 snuff n4 n4 covet','snuff covet n5 n3 n6 n3','n5 n3 covet snuff n5 n4']},
+  {id:'r5x',boss:1,rule:'envy',name:'Leviathan, Envy',skin:'xemerald',hp:18,pack:'gold',desc:'Copies your best face into its own lane every round.',dice:['covet n4 n4 covet n4 n2','n5 covet n3 n3 covet n3','n4 n4 covet n4 n4 snuff']}]},
+ {id:'wrath',sin:'Wrath',skin:'ember-0',foes:[
+  {id:'r6a',name:'Hothead',hp:13,desc:'Huge numbers, no defense.',dice:['n4 n4 n4 n2 n5 n3','n5 n3 n5 n2 n4 n3','n4 n3 n5 n4 n3 n3']},
+  {id:'r6b',name:'Berserker',hp:15,desc:'Fury scores the gap whenever it falls behind.',dice:['n5 fury n6 n5 fury n4','fury n6 n5 n5 n6 n4','n6 n5 fury n4 n6 n5']},
+  {id:'r6c',name:'Rage Demon',hp:17,desc:'×2 Next and Fury.',dice:['mult2 n6 fury n4 n6 n4','n6 mult2 n4 fury n6 n3','fury n5 mult2 n5 n5 n5']},
+  {id:'r6x',boss:1,rule:'wrath',name:'Satan, Wrath',skin:'xsun',hp:21,pack:'gold',desc:'Hits harder the lower its HP gets, up to double damage.',dice:['n5 fury n5 mult2 n4 n5','mult2 n5 n4 fury n5 n4','n5 n4 mult2 n5 fury n5']}]},
+ {id:'pride',sin:'Pride',skin:'galaxy-1',foes:[
+  {id:'r7a',name:'Vain Seraph',hp:14,desc:'Shields everywhere.',dice:['n6 shield n6 n6 shield n6','shield n6 n6 n6 n6 n6','n6 n6 shield n6 n6 n6']},
+  {id:'r7b',name:'Peacock Demon',hp:17,desc:'Hubris doubles its total.',dice:['n3 n3 n3 total2 n3 n2','n4 n2 n4 n2 total2 n3','total2 n4 n2 n4 n2 n4']},
+  {id:'r7c',name:'Fallen Knight',hp:19,desc:'Shield, ×2 Next and Hubris.',dice:['shield n5 mult2 n4 total2 n4','n5 mult2 n3 shield n5 total2','mult2 n5 shield n3 n5 total2']},
+  {id:'r7x',boss:1,rule:'pride',name:'Lucifer, Pride',skin:'xdiamond',hp:24,pack:'gold',desc:'Only takes damage from slots you win by 3 or more.',dice:['n5 shield mult2 n4 total2 n4','shield n5 n4 mult2 n4 total2','n5 mult2 shield n4 n5 total2']}]}
 ];
+const FOE_SOULS=[60,100,150,220,300,400,520],BOSS_SOULS=[300,500,800,1100,1400,1800,2500];
+// every foe, in climbing order, with its ring and rewards filled in
+const FOES=RINGS.flatMap((r,ri)=>r.foes.map((f,fi)=>({...f,ring:ri,slot:fi,skin:f.skin||r.skin,you:[8,10,13,16,18,21,24][ri],pts:f.boss?BOSS_SOULS[ri]:FOE_SOULS[ri]})));
+const foeById=id=>FOES.find(f=>f.id===id);
+const foeOpen=f=>{const i=FOES.findIndex(x=>x.id===f.id);return i<=0||!!SO.boss[FOES[i-1].id]};
+// a sin's face only shows up in packs and crafting once you have beaten that sin
+const SINFACE={lock:0,devour:1,steal:2,swap:3,reverse:3,covet:4,fury:5,total2:6};
+const sinBeaten=ri=>!!SO.boss[RINGS[ri].foes[3].id];
+const faceUnlocked=k=>!(k in SINFACE)||sinBeaten(SINFACE[k]);
 const bossDice=b=>b.dice.map(s=>s.split(' ').map(fromKey));
+const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX'];
 // challenges: fixed puzzles. The bot's lane is set; you hold five rolled faces and must deal the damage in one round.
 const CHALS=[
   {id:'c1',name:'Snuff it out',bot:'n4 mult2 n6 total2 n3',you:'n6 n5 n4 snuff lock',first:'c',hp:8,hint:'Its two multipliers are the threat. Each of your abilities can stop one.'},
-  {id:'c2',name:'Turnabout',bot:'n5 n5 n1 mult2 total2',you:'reverse n6 n5 n4 mult2',first:'p',hp:4,hint:'Its ×2 Total comes last. What if it came first?'},
+  {id:'c2',name:'Turnabout',bot:'n5 n5 n1 mult2 total2',you:'reverse n6 n5 n4 mult2',first:'p',hp:4,hint:'Its Hubris comes last. What if it came first?'},
   {id:'c3',name:'Pickpocket',bot:'n2 total2 n5 n1 n6',you:'steal n3 n2 n4 mult2',first:'p',hp:11,hint:'Steal is worth more when your ×2 Next is waiting.'},
   {id:'c4',name:'Shield wall',bot:'lock n3 lock n4 n2',you:'shield n6 total2 n5 n4',first:'c',hp:13,hint:'Shield covers its own slot and the next one.'},
-  {id:'c5',name:'Anchor point',bot:'n3 swap reverse n4 n4',you:'anchor n6 mult2 n5 total2',first:'c',hp:23,hint:'Its Swap and Reverse only move bones after them.'},
-  {id:'c6',name:'Switcheroo',bot:'n6 mult2 n5 total2 n1',you:'swap n6 n5 mult2 lock',first:'p',hp:6,hint:'Swap trades its next two faces. Lock can take care of what is left.'},
-  {id:'c7',name:'Double trouble',bot:'n5 mult2 n6 n2 total2',you:'mult2 steal n6 total2 lock',first:'c',hp:39,hint:'Steal its ×2 Total, and save your own for last.'}
+  {id:'c5',name:'Anchor point',bot:'n3 swap reverse n4 n4',you:'anchor n6 mult2 n5 total2',first:'c',hp:23,hint:'Its Allure and Reverse only move bones after them.'},
+  {id:'c6',name:'Switcheroo',bot:'n6 mult2 n5 total2 n1',you:'swap n6 n5 mult2 lock',first:'p',hp:6,hint:'Allure trades its next two faces. Slumber can take care of what is left.'},
+  {id:'c7',name:'Double trouble',bot:'n5 mult2 n6 n2 total2',you:'mult2 steal n6 total2 lock',first:'c',hp:39,hint:'Steal its Hubris, and save your own for last.'}
 ];
 const chalFaces=s=>s.split(' ').map(fromKey);
 function battleView(){
-  const sub=SUB.battle,seg=`<nav class="seg" role="tablist">${[['boss','Wardens'],['chal','Challenges'],['pvp','PvP']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
-  if(sub==='boss')return seg+`<div class="blist">${BOSSES.map((b,i)=>{const wins=SO.boss[b.id]||0,open=i===0||SO.boss[BOSSES[i-1].id];
-    return `<div class="bc boss ${open?'':'lockd'}"><span class="bdice">${bossDice(b).slice(0,3).map((die,d)=>dieHTML(die[d],skParse(b.skin,d))).join('')}</span><div class="binfo"><b>${b.name}</b><span>${b.desc} ${b.hp} HP vs your ${b.you}.</span><span class="gold">${wins?`Beaten ${wins}× · ${Math.round(b.pts/2)} souls`:`${b.pts} souls + ${PACKS[b.pack].n} pack`}</span></div><button class="btn you" data-act="p-boss" data-k="${b.id}" ${open?'':'disabled'}>${open?'Fight':'Locked'}</button></div>`}).join('')}</div>`;
+  const sub=SUB.battle,seg=`<nav class="seg" role="tablist">${[['boss','Rings'],['chal','Challenges'],['pvp','PvP']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
+  if(sub==='boss'){const cur=ringNow(),openR=SUB.ring!=null?SUB.ring:Math.min(cur,RINGS.length-1);
+    return seg+`<div class="blist rlist">${RINGS.map((R,ri)=>{const won=R.foes.filter(x=>SO.boss[x.id]).length,reach=ri<=cur,exp=ri===openR&&reach;
+      return `<section class="rsec ${reach?'':'lockd'}"><button class="rhead" data-act="p-ring" data-k="${ri}" aria-expanded="${exp}" ${reach?'':'disabled'}><span class="rnum">${ROMAN[ri]}</span><b>The Ring of ${R.sin}</b><span class="rprog">${reach?`${won} of 4`:'Locked'}</span></button>
+      ${exp?R.foes.map(f0=>{const f=foeById(f0.id),wins=SO.boss[f.id]||0,open=foeOpen(f),bd=bossDice(f);
+        return `<div class="bc boss ${f.boss?'sin':''} ${open?'':'lockd'}"><span class="bdice">${bd.slice(0,3).map((die,d)=>dieHTML(die[d],skParse(f.skin,d))).join('')}</span><div class="binfo"><b>${f.name}</b><span>${f.desc} ${f.hp} HP vs your ${f.you}.</span><span class="gold">${wins?`Beaten ${wins}× · ${Math.round(f.pts/2)} souls`:`${f.pts} souls${f.boss?` + ${PACKS[f.pack].n} pack + unlocks ${R.foes[3]&&Object.keys(SINFACE).filter(k=>SINFACE[k]===ri).map(k=>fname(fromKey(k))).join(' and ')}`:''}`}</span></div><button class="btn ${open&&!wins?'you':'ghost'}" data-act="p-boss" data-k="${f.id}" ${open?'':'disabled'}>${!open?'Locked':wins?'Replay':'Fight'}</button></div>`}).join(''):''}</section>`}).join('')}</div>`}
   if(sub==='chal')return seg+`<p class="hint">Puzzles: the bot's lane is set and you hold five faces. Place them to deal the damage in one round.</p><div class="blist">${CHALS.map((c,i)=>{const done=SO.chal[c.id];
     return `<div class="bc"><span class="cnum ${done?'done':''}">${done?'✓':i+1}</span><div class="binfo"><b>${c.name}</b><span>Deal ${c.hp} damage · ${'●'.repeat(1+Math.floor(i/2))}${'○'.repeat(4-Math.floor(i/2))}</span><span class="gold">${done?'Solved':`${100+i*50} souls + ${20+i*10} ash`}</span></div><button class="btn you" data-act="p-chal" data-k="${c.id}">${done?'Replay':'Play'}</button></div>`}).join('')}</div>`;
   return seg+`<div class="pvpm"><div class="bc"><div class="binfo"><b>Play the CPU</b><span>Full PvP rules: snake placement, rerolls, ×2 stakes, ${S.hp} HP each.</span></div><button class="btn you" data-act="p-cpu">Play</button></div>
@@ -2208,7 +2299,7 @@ function showTab(t){if(anim)stopAnim();if(APP==='match')return;TAB=t;SL.slot=nul
 function setView(m,kind){
   APP=m;document.body.dataset.app=m;document.body.dataset.kind=kind||'';document.body.classList.remove('info');
   $('#views-app').hidden=m==='match';$('#pvp').hidden=m!=='match';
-  $('#subtitle').textContent=m!=='match'?'':kind==='boss'?`Boss: ${G.boss.name}`:kind==='chal'?`Challenge: ${G.chal.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
+  $('#subtitle').textContent=m!=='match'?'':kind==='boss'?`${G.boss.boss?'Sin':'Foe'}: ${G.boss.name}`:kind==='chal'?`Challenge: ${G.chal.name}`:ONLINE&&ONLINE.conn?`Online vs ${ONLINE.oppRaw}`:'PvP vs CPU';
   if(m!=='match')renderApp();
 }
 function leaveMatch(){
@@ -2283,7 +2374,7 @@ function openPrep(kind,arg){
   PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;SL.more=false;SL.msg=null;renderPrep();
 }
 function renderPrep(){
-  const k=PREP.kind,b=k==='boss'?BOSSES.find(x=>x.id===PREP.arg):null;
+  const k=PREP.kind,b=k==='boss'?foeById(PREP.arg):null;
   const title=k==='boss'?`Fight ${b.name}`:k==='online'?'Play online':'Play the CPU';
   const p=preById(SL.preset),ok=presetDice(p).length===5;
   openModal(`<div class="prep"><h2>${title}</h2><p>Pick the five bones you bring. Changes save to the preset.</p>${presetPanel('prep')}
@@ -2313,7 +2404,7 @@ function edDone(){const r=ES.ret;stopSpin();E=null;card.classList.remove('sheet'
 
 /* ---------- shop ---------- */
 function rollRarity(o){let r=Math.random()*100;for(const t of ['I','E','R','U','C']){if(r<(o[t]||0))return t;r-=(o[t]||0)}return 'C'}
-function pickOf(r){const ks=FKEYS.filter(k=>RAR[k]===r);return ks[rint(ks.length)]}
+function pickOf(r){let i=TIERS.indexOf(r);while(i>=0){const ks=FKEYS.filter(k=>RAR[k]===TIERS[i]&&faceUnlocked(k));if(ks.length)return ks[rint(ks.length)];i--}return 'n1'}
 function openPack(k,free){
   const p=PACKS[k];if(!free){if(SO.points<p.p)return;SO.points-=p.p}
   let rs=[0,1,2].map(()=>rollRarity(p.o));
@@ -2332,18 +2423,19 @@ function keepFace(i){const P=PR.pack;if(!P||P.picked!=null)return;P.picked=i;P.o
 
 /* ---------- bosses and challenges: PvP rules ---------- */
 function startBoss(id,dice){
-  const b=BOSSES.find(x=>x.id===id);if(!b)return;
+  const b=foeById(id);if(!b)return;
   clearTimers();stopClock();stopAnim();closeModal();
   const p=dice.map(d=>clone(d.faces)),n=p.length,bd=bossDice(b);
   NAME.c=LN.c=b.name;
   G={boss:b,skin:{p:dice.map(d=>d.skin||'classic'),c:Array(n).fill(b.skin)},load:{p,c:Array.from({length:n},(_,i)=>clone(bd[i%bd.length]))},round:0,wins:{p:0,c:0},total:{p:0,c:0},hp:{p:b.you,c:b.hp},maxhp:{p:b.you,c:b.hp},rerolls:{p:S.rerolls,c:0},mult:1,doublesUsed:0,cube:null,phase:'place',log:[],sel:null,odds:null,res:null,step:-1,tf:{}};
-  setView('match','boss');log(`Boss fight: ${b.name}. ${b.desc}`,'head');startRound();
+  setView('match','boss');log(`${b.boss?'Sin':'Foe'}: ${b.name}. ${b.desc}`,'head');startRound();
 }
 function bossDone(w){
   const b=G.boss,first=!SO.boss[b.id];
   if(w==='p'){const pts=first?b.pts:Math.round(b.pts/2);SO.points+=pts;SO.boss[b.id]=(SO.boss[b.id]||0)+1;saveSO();
-    openModal(`<h2>${b.name} is defeated</h2><div class="big" style="color:var(--you)">+${pts} souls</div>${first?`<p>First win: you also get a free ${PACKS[b.pack].n} pack.</p>`:'<p>Repeat wins pay half the souls.</p>'}
-    <div class="mbtns">${first?`<button class="btn you" data-act="p-bosspack" data-k="${b.pack}">Open your free pack</button>`:''}<button class="btn ${first?'ghost':'you'}" data-act="m-leave">Back</button><button class="btn ghost" data-act="p-again-boss" data-k="${b.id}">Fight again</button></div>`)}
+    const nx=nextFoe(),R=RINGS[b.ring],unl=first&&b.boss?Object.keys(SINFACE).filter(k=>SINFACE[k]===b.ring).map(k=>fname(fromKey(k))).join(' and '):'';
+    openModal(`<h2>${b.name} ${b.boss?'falls':'is beaten'}</h2><div class="big" style="color:var(--you)">+${pts} souls</div>${first&&b.boss?`<p>You rise out of the Ring of ${R.sin}. ${unl} can now show up in packs and crafting, and you get a free ${PACKS[b.pack].n} pack.</p>`:first?'':'<p>Repeat wins pay half the souls.</p>'}
+    <div class="mbtns">${first&&b.boss?`<button class="btn you" data-act="p-bosspack" data-k="${b.pack}">Open your free pack</button>`:nx&&first?`<button class="btn you" data-act="p-again-boss" data-k="${nx.id}">Next: ${nx.name}</button>`:''}<button class="btn ${first?'ghost':'you'}" data-act="m-leave">Back</button><button class="btn ghost" data-act="p-again-boss" data-k="${b.id}">Fight again</button></div>`)}
   else openModal(`<h2>${b.name} wins</h2><p>${b.desc} Try different bones or placements.</p><div class="mbtns"><button class="btn you" data-act="p-again-boss" data-k="${b.id}">Try again</button><button class="btn ghost" data-act="m-leave">Back</button></div>`);
 }
 function startChal(id){
@@ -2388,9 +2480,10 @@ function appClick(t){
   else if(a==='p-skcol'){SKI.i=+t.dataset.k;renderItem();const b=card.querySelector('.isw.on');if(b)b.focus()}
   else if(a==='p-skbuy'){const c=itemOf(SKI.key).it.vars[SKI.i];if(c&&SO.points>=c.price&&!SO.owned[c.id]){SO.points-=c.price;SO.owned[c.id]=1;saveSO();renderApp();renderItem();const b=card.querySelector('.owned');if(b)b.focus()}}
   else if(a==='p-skclose'){SKI=null;closeModal();renderApp()}
-  else if(a==='p-craft'){const k=t.dataset.k,c=CRAFT[RAR[k]];if(SO.dust>=c){SO.dust-=c;SO.inv[k]=(SO.inv[k]||0)+1;saveSO();renderApp()}}
+  else if(a==='p-craft'){const k=t.dataset.k,c=CRAFT[RAR[k]];if(SO.dust>=c&&faceUnlocked(k)){SO.dust-=c;SO.inv[k]=(SO.inv[k]||0)+1;saveSO();renderApp()}}
   else if(a==='p-break'){const k=t.dataset.k;if(spare(k)>0){SO.inv[k]--;SO.dust+=DUSTV[RAR[k]];saveSO();renderApp()}}
   else if(a==='p-boss')openPrep('boss',t.dataset.k);
+  else if(a==='p-ring'){const k=+t.dataset.k;SUB.ring=SUB.ring===k?-1:k;renderApp()}
   else if(a==='p-again-boss'){closeModal();const k=t.dataset.k;G=null;setView('app');openPrep('boss',k)}
   else if(a==='p-bosspack'){const k=t.dataset.k;leaveMatch();TAB='shop';SUB.shop='packs';renderApp();openPack(k,true)}
   else if(a==='p-cpu')openPrep('cpu');
