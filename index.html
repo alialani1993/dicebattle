@@ -331,6 +331,22 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .stage{position:relative}.stage .dc{position:absolute;left:50%;top:50%;width:calc(var(--s) * 1.9);height:calc(var(--s) * 1.9);transform:translate(-50%,-50%)}
 .netstage .dcn{position:absolute;left:50%;top:50%;width:calc(var(--s) * 2.6);height:calc(var(--s) * 2.6);transform:translate(-50%,-50%);opacity:0;transition:opacity .2s}
 .netstage.gl .dcn{opacity:1}.netstage.gl #netcube{visibility:hidden}
+.modal.mfull{padding:0}
+.card.ed1{max-width:none;width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;padding:10px 12px 8px;display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:600px){.modal.mfull{padding:16px}.card.ed1{max-width:520px;height:min(100dvh - 32px,900px);border-radius:22px;border:2px solid var(--line)}}
+.ed1top{display:flex;gap:8px;align-items:center;flex:none}.ed1top .btn{min-height:44px;padding:0 14px;flex:none}.ed1top .dnamef input{font-size:17px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card.ed1 .netstage{flex:1;min-height:0;margin:4px 0}
+.ed1info{flex:none;display:flex;align-items:center;gap:10px;min-height:44px}.ed1info p{flex:1;margin:0;font-size:13px;line-height:1.3;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ed1info b{color:var(--ink)}
+.ed1tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(0,0,0,.25);margin:4px 0 8px}
+.ed1tabs button{min-height:36px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 15px Rubik,system-ui,sans-serif;cursor:pointer}.ed1tabs [aria-selected="true"]{background:var(--felt);color:var(--ink)}
+.ed1panel{flex:none;display:flex;flex-direction:column}
+.pal.p6{grid-template-columns:repeat(6,var(--pc));grid-auto-rows:var(--pc);justify-content:center;gap:6px;padding:8px}.p6 .eface{position:relative;padding:0;min-height:0;touch-action:none}.p6 .eface .die{width:100%}
+.p6 .cnt{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#120509;color:var(--ink)!important;font-size:11px!important;line-height:18px;text-align:center;box-shadow:0 0 0 1.5px var(--line)}
+.pal.off{opacity:.45}
+.ed1hint{margin:6px 0 0;text-align:center;font-size:13px;color:var(--mute);min-height:34px}.ed1hint .warn{color:var(--gold)}
+.ed1sk{flex:1;min-height:0;overflow-y:auto;margin:0;align-content:flex-start}
+.ed1foot{flex:none;display:flex;align-items:center;gap:10px;padding-top:6px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}.ed1foot .mbtn{min-height:40px}
 .swaph{margin:-4px 0 6px;text-align:center;font-size:13px;color:var(--mute)}.fghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55));scale:1.08}.fghost .die{width:100%;height:100%}
 .c3f.fsrc,.pal .fsrc{opacity:.35}.pal [data-pal]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.pal .lift{transform:scale(1.08)}.c3f.fover{outline:3px dashed var(--gold);outline-offset:3px;border-radius:12px}
 .netstage{position:relative;--u:calc(var(--s) + 10px);width:100%;height:calc(var(--u) * 3 + 24px);display:grid;place-items:center;perspective:900px;touch-action:none;margin:8px 0}
@@ -1537,8 +1553,8 @@ $('#legend').innerHTML=[
 
 /* ---------- modals ---------- */
 const modal=$('#modal'),card=$('#mcard');
-function openModal(h,wide){card.classList.toggle('wide',!!wide);card.classList.remove('sheet');card.innerHTML=h;modal.hidden=false;const b=card.querySelector('button,input,select');if(b)b.focus()}
-function closeModal(){modal.hidden=true;card.innerHTML='';card.classList.remove('sheet');E=null}
+function openModal(h,wide){card.classList.toggle('wide',!!wide);card.classList.remove('sheet','ed1');modal.classList.remove('mfull');card.innerHTML=h;modal.hidden=false;const b=card.querySelector('button,input,select');if(b)b.focus()}
+function closeModal(){modal.hidden=true;card.innerHTML='';card.classList.remove('sheet','ed1');modal.classList.remove('mfull');E=null}
 function showOffer(){
   const odds=S.showOdds&&!ONLINE?`<p>Your estimated win chance: ${Math.round(estimateMatch('p')*100)}%.</p>`:'';
   openModal(`<h2>${NAME.c} offers ×2 stakes</h2><p>Accept and the match is worth <strong>${S.stake*G.mult*2} LP</strong>${S.maxDoubles>G.doublesUsed+1?', and only you can redouble':''}.</p><p>Fold and you lose <strong>${S.stake*G.mult} LP</strong> now.</p>${odds}<div class="mbtns"><button class="btn you" data-act="accept">Accept</button><button class="btn ghost" data-act="fold">Fold</button></div>`);
@@ -1601,7 +1617,20 @@ function gridHTML(){
   <h3>CPU opponent</h3><select id="e-cpu" aria-label="CPU loadout"><option value="mirror" ${ES.cpu==='mirror'?'selected':''}>Uses the same loadout as you</option><option value="random" ${ES.cpu==='random'?'selected':''}>Gets a random loadout each match</option></select>
   <div class="mbtns" style="margin:12px 0 8px"><button class="mbtn" data-eact="randall">Randomize all dice</button></div></details>${footHTML()}`}`;
 }
+function ed1HTML(){
+  const d=ES.d,die=E[d],f=die[ES.f],tab=ES.tab||'faces',inp=inPreset(ES.single);
+  const pal=palList().map((x,i)=>{const k=x.t==='blank'?null:fkey(x),av=k?edAvail(k):Infinity,ok=av>0||(k&&fkey(f)===k&&f.t!=='blank');
+    return `<button class="eface ${ok?'':'na'}" data-pal="${i}" ${ok&&!ES.folded?'':'disabled'} aria-label="${fname(x)}${k?', '+Math.max(0,av)+' spare':''}">${dieHTML(x,edSkin(ES.d))}${k?`<span class="cnt" aria-hidden="true">${Math.max(0,av)}</span>`:''}</button>`}).join('');
+  const skins=[{id:'classic',n:'Classic',t:'Common'}].concat(SKALL.filter(x=>SO.owned[x.id])).map(x=>{const on=(ES.skins[0]||'classic')===x.id;return `<button class="skb ${on?'on':''}" data-eskin="${x.id}" aria-pressed="${on}">${dieHTML({t:'num',v:6},x.id==='classic'?null:{k:x.k,v:x.v})}${x.n}<span class="tier t-${x.t}">${x.id==='classic'?'Free':x.col||x.t}</span></button>`}).join('');
+  return `<div class="ed1top"><button class="btn ghost" data-act="p-ecancel">Cancel</button><label class="dnamef"><span class="sr">Die name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Die ${ES.single}" autocomplete="off"></label><button class="btn you" data-act="p-esave">Save</button></div>
+  <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
+  <div class="ed1info"><p>${ES.folded?'Drag to turn the die.':`<b>${fname(f)}</b> · ${ptxt(f)}`}</p><button class="mbtn" data-eact="fold">${ES.folded?'Unfold':'Fold'}</button></div>
+  <div class="ed1tabs" role="tablist" aria-label="Edit"><button role="tab" aria-selected="${tab==='faces'}" data-eact="tab" data-k="faces">Faces</button><button role="tab" aria-selected="${tab==='skin'}" data-eact="tab" data-k="skin">Skin</button></div>
+  <div class="ed1panel" role="tabpanel" style="--pc:${ES.pc||52}px;height:${3*(ES.pc||52)+12+16+46}px">${tab==='faces'?`<div class="pal p6 ${ES.folded?'off':''}" aria-label="Your faces">${pal}</div><p class="ed1hint">${ES.msg?`<b class="warn">${ES.msg}</b>`:ES.folded?'Unfold the die to change its faces.':'Tap a face on the die, then a face here. Or drag faces where you want them.'}</p>`:`<div class="skins ed1sk">${skins}</div>`}</div>
+  <div class="ed1foot"><button class="mbtn" data-act="p-edel" ${inp?'disabled':''}>Delete die</button>${inp?'<span>It\'s in a preset, so it can\'t be deleted.</span>':''}</div>`;
+}
 function editHTML(){
+  if(ES.single)return ed1HTML();
   const d=ES.d,die=E[d],f=die[ES.f];
   return `<div class="lhead">${ES.single?`<label class="dnamef"><span>Name</span><input id="dname" maxlength="16" value="${esc(ES.name||'')}" placeholder="Die ${ES.single}" autocomplete="off"></label>`:`<button class="mbtn" data-eact="back">‹ All dice</button><h2>D${d+1}</h2><button class="mbtn" data-eact="prev" aria-label="Previous die">‹</button><button class="mbtn" data-eact="next" aria-label="Next die">›</button>`}</div>
   <div class="netstage" id="netstage" style="--s:${ES.s}px" ${ES.folded?'data-cube="net"':''}>${cubeHTML(die,'netcube','button',ES.init?'open':'',ES.init?'transform:none':'transform:'+rotCSS(ES.nrot),d)}<canvas class="dc dcn" data-d="${d}" data-net="1" data-edge="${ES.s}" aria-hidden="true"></canvas></div>
@@ -1617,11 +1646,13 @@ function applyNet(){
 }
 function renderEditor(first,entering,mode){
   const y=card.scrollTop;
-  if(ES.view==='edit')ES.s=Math.max(46,Math.min(88,Math.floor(((modal.hidden?0:card.clientWidth)||Math.min(innerWidth-32,920))-64)/4-10));
+  if(ES.view==='edit'&&ES.single){const W=Math.min(innerWidth,520),H=Math.min(innerHeight,innerWidth>=600?900:innerHeight),pc=Math.min(58,Math.floor((W-24-16-30)/6));ES.pc=pc;
+    const rest=56+52+44+(3*pc+12+16)+44+40+30;ES.s=Math.max(40,Math.min(86,Math.floor((W-24)/4-10),Math.floor((H-rest-24)/3-10)))}
+  else if(ES.view==='edit')ES.s=Math.max(46,Math.min(88,Math.floor(((modal.hidden?0:card.clientWidth)||Math.min(innerWidth-32,920))-64)/4-10));
   ES.anim=entering||mode==='fold';ES.init=ES.anim?(mode==='fold'?ES.folded:false):!ES.folded;
   const h=ES.view==='grid'?gridHTML():editHTML();
   if(first)openModal(h,true);else card.innerHTML=h;
-  card.classList.add('sheet');
+  card.classList.add('sheet');card.classList.toggle('ed1',!!(ES.single&&ES.view==='edit'));modal.classList.toggle('mfull',!!ES.single);
   if(!first)card.scrollTop=entering?0:y;
   if(ES.view==='grid'){if(NOGL)E.forEach((_,d)=>{const c=$('#c3-'+d);if(c)c.style.transform=rotCSS(ES.rot[d])});startSpin()}
   else{stopSpin();if(ES.anim)requestAnimationFrame(()=>requestAnimationFrame(applyNet));
@@ -1760,9 +1791,7 @@ function fdClear(){if(!FD)return;clearTimeout(FD.t);if(FD.ghost)FD.ghost.remove(
 card.addEventListener('pointerdown',e=>{
   if(!E||ES.view!=='edit'||ES.folded||e.button>0)return;
   const pl=e.target.closest('.pal [data-pal]');
-  if(pl&&!pl.disabled){fdClear();FD={pal:+pl.dataset.pal,el:pl,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,ghost:null,over:null,id:e.pointerId,armed:e.pointerType==='mouse'};
-    // on touch, hold briefly to pick a face up, so a quick swipe still scrolls the inventory
-    if(!FD.armed){const me=FD;FD.t=setTimeout(()=>{if(FD===me){me.armed=true;pl.classList.add('lift');if(navigator.vibrate)try{navigator.vibrate(10)}catch(err){}fdGhost(me.lx,me.ly)}},220)}
+  if(pl&&!pl.disabled){fdClear();FD={pal:+pl.dataset.pal,el:pl,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,ghost:null,over:null,id:e.pointerId,armed:true};
     return}
   const f=e.target.closest('.c3f[data-ef]');if(!f||!f.closest('#netstage'))return;
   fdClear();FD={from:+f.dataset.ef,el:f,x:e.clientX,y:e.clientY,ghost:null,over:null,id:e.pointerId,armed:true};
@@ -1797,6 +1826,7 @@ card.addEventListener('click',e=>{
   if(t.dataset.ef!=null){if(ES.folded)return;ES.f=+t.dataset.ef;renderEditor();return}
   if(t.dataset.pal!=null){const nf=palList()[+t.dataset.pal];if(ES.solo&&nf.t!=='blank'&&edAvail(fkey(nf))<=0&&fkey(E[ES.d][ES.f])!==fkey(nf))return;E[ES.d][ES.f]=clone(nf);ES.f=NETORD[(NETORD.indexOf(ES.f)+1)%6];renderEditor();return}
   const a=t.dataset.eact,d=+t.dataset.d;
+  if(a==='tab'){ES.tab=t.dataset.k;ES.msg='';renderEditor();return}
   if(a==='fold'){ES.folded=!ES.folded;if(ES.folded)ES.nrot={x:-24,y:-32};renderEditor(false,false,'fold');return}
   if(ES.single&&(a==='back'||a==='prev'||a==='next'))return;
   if(a==='back'){ES.rot[ES.d]={x:-24,y:30};ES.view='grid';renderEditor(false,true);return}
