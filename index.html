@@ -76,6 +76,7 @@ body[data-app=match] .tabbar{display:none}
 .rstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin:6px 0}.rstats span{display:grid;padding:8px 4px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);font-size:12px;color:var(--mute)}.rstats b{font-family:var(--gothic);font-size:24px;color:var(--ink)}
 .rgain{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.rgain span{padding:6px 14px;border-radius:999px;border:1px solid var(--gold);color:var(--ink);font-weight:700}
 .rnote2{margin:0 2px 8px}
+.lkbones{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}.lkb{display:grid;justify-items:center;gap:2px;width:50px}.lkb .die{width:38px}.lkb i{font-style:normal;font-size:11px;color:var(--mute);max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lkic{width:14px;height:14px;vertical-align:-2px;color:var(--gold)}.lkrow{margin:0 0 8px;padding:8px;border:1px solid rgba(201,164,90,.35);border-radius:10px}.lkrow .hint{margin:0 0 6px;text-align:center}
 .rring{display:flex;align-items:center;gap:12px;flex:none}
 .remb{position:relative;flex:none;width:76px;height:76px}.remb .rg{position:absolute;left:50%;top:50%;width:var(--sz);height:var(--sz);transform:translate(-50%,-50%);border-radius:50%;border:1px solid #3a2a18;box-sizing:border-box}
 .remb .rg.done{border-color:#6a5230}.remb .rg.cur{border:3px solid #d4202f;box-shadow:0 0 10px rgba(212,32,47,.6)}
@@ -2318,7 +2319,8 @@ const chalFaces=s=>s.split(' ').map(fromKey);
 function battleView(){
   const sub=SUB.battle,seg=`<nav class="seg" role="tablist">${[['boss','Rings'],['chal','Challenges'],['pvp','PvP']].map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${sub===k}">${n}</button>`).join('')}</nav>`;
   if(sub==='boss'){const cur=ringNow(),openR=SUB.ring!=null?SUB.ring:Math.min(cur,RINGS.length-1);
-    return seg+`<p class="hint rnote2">Lose a fight and the climb starts over at Ring I. You keep souls and ash for how far you got, and every sin you've beaten stays unlocked.</p><div class="blist rlist">${RINGS.map((R,ri)=>{const won=R.foes.filter(x=>beat(x.id)).length,reach=ri<=cur,exp=ri===openR&&reach;
+    const lk=runBones();
+    return seg+(lk?`<div class="lkrow"><p class="hint">${LOCKI.replace('<svg','<svg class="lkic"')} Locked in for this climb</p>${boneStrip(lk)}</div>`:'')+`<p class="hint rnote2">${lk?'':'Your first fight locks in five bones for the whole climb. '}Lose a fight and the climb starts over at Ring I. You keep souls and ash for how far you got, and every sin you've beaten stays unlocked.</p><div class="blist rlist">${RINGS.map((R,ri)=>{const won=R.foes.filter(x=>beat(x.id)).length,reach=ri<=cur,exp=ri===openR&&reach;
       return `<section class="rsec ${reach?'':'lockd'}"><button class="rhead" data-act="p-ring" data-k="${ri}" aria-expanded="${exp}" ${reach?'':'disabled'}><span class="rnum">${ROMAN[ri]}</span><b>The Ring of ${R.sin}</b><span class="rprog">${reach?`${won} of 4`:'Locked'}</span></button>
       ${exp?R.foes.map(f0=>{const f=foeById(f0.id),wins=beat(f.id)?1:0,open=foeOpen(f),bd=bossDice(f);
         return `<div class="bc boss ${f.boss?'sin':''} ${open?'':'lockd'}"><span class="bdice">${bd.slice(0,3).map((die,d)=>dieHTML(die[d],skParse(f.skin,d))).join('')}</span><div class="binfo"><b>${f.name}</b><span>${f.desc} ${f.hp} HP vs your ${f.you}.</span><span class="gold">${wins?'Beaten this climb':`${f.pts} souls${f.boss?` + ${PACKS[f.pack].n} pack${sinBeaten(ri)?'':' + unlocks '+Object.keys(SINFACE).filter(k=>SINFACE[k]===ri).map(k=>fname(fromKey(k))).join(' and ')}`:''}`}</span></div><button class="btn ${open?'you':'ghost'}" data-act="p-boss" data-k="${f.id}" ${open?'':'disabled'}>${wins?'Beaten':open?'Fight':'Locked'}</button></div>`}).join(''):''}</section>`}).join('')}</div>`}
@@ -2415,15 +2417,22 @@ function renameSave(id){const p=preById(id),v=($('#ren').value||'').trim().slice
 function openPrep(kind,arg){
   PREP={kind,arg};SL.preset=SO.batPreset;SL.slot=null;SL.more=false;SL.msg=null;renderPrep();
 }
+// the five bones a climb started with; they stay locked in until the climb ends
+const runBones=()=>SO.run&&Array.isArray(SO.run.bones)&&SO.run.bones.length===5?SO.run.bones:null;
+const boneStrip=list=>`<div class="lkbones">${list.map(d=>`<span class="lkb">${dieHTML(d.faces.reduce((a,f)=>val(f)>val(a)?f:a,d.faces[0]),skParse(d.skin||'classic',0))}<i>${esc(d.name||'Bone')}</i></span>`).join('')}</div>`;
 function renderPrep(){
-  const k=PREP.kind,b=k==='boss'?foeById(PREP.arg):null;
+  const k=PREP.kind,b=k==='boss'?foeById(PREP.arg):null,lk=k==='boss'&&runBones();
+  if(lk){openModal(`<div class="prep"><h2>Fight ${b.name}</h2><p>${LOCKI.replace('<svg','<svg class="lkic"')} Your bones are locked in for this climb.</p>${boneStrip(lk)}<p class="rsub">You can change them once the climb ends.</p>
+  <div class="mbtns"><button class="btn you" data-act="p-go">Start</button><button class="btn ghost" data-act="p-prepcancel">Cancel</button></div></div>`,true);return}
   const title=k==='boss'?`Fight ${b.name}`:k==='online'?'Play online':'Play the CPU';
   const p=preById(SL.preset),ok=presetDice(p).length===5;
-  openModal(`<div class="prep"><h2>${title}</h2><p>Pick the five bones you bring. Changes save to the preset.</p>${presetPanel('prep')}
+  openModal(`<div class="prep"><h2>${title}</h2><p>${k==='boss'?'Pick the five bones for this climb. They stay locked in until the climb ends, win or lose.':'Pick the five bones you bring. Changes save to the preset.'}</p>${presetPanel('prep')}
   <div class="mbtns"><button class="btn you" data-act="p-go" ${ok?'':'disabled'}>${ok?'Start':'Pick 5 bones'}</button><button class="btn ghost" data-act="p-prepcancel">Cancel</button></div></div>`,true);
 }
 function startFromPrep(){
+  if(PREP.kind==='boss'&&runBones()){const arg=PREP.arg;PREP=null;closeModal();startBoss(arg,runBones());return}
   const p=preById(SL.preset),dice=presetDice(p);if(dice.length<5)return;
+  if(PREP.kind==='boss')SO.run.bones=dice.map(d=>({name:d.name||'',faces:clone(d.faces),skin:d.skin||'classic'}));
   SO.batPreset=p.id;saveSO();const k=PREP.kind,arg=PREP.arg;PREP=null;closeModal();
   if(k==='boss'){startBoss(arg,dice);return}
   S.custom=dice.map(d=>clone(d.faces));S.customSkins=dice.map(d=>d.skin||'classic');S.useCustom=true;saveS();
