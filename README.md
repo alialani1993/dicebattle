@@ -46,3 +46,7 @@ Known limits:
 | `index.html` | The whole game: rules engine, CPU opponent, bone skins (WebGL), loadout editor and online play |
 | `.nojekyll` | Tells GitHub Pages to serve the files as-is |
 | `README.md` | This file |
+
+## Brand
+
+The key symbol is the **Obsidian five**: a black die edged in gold under a gold horned crown, showing a five whose centre pip is a burning slit eye. Master files are in `brand/`: `mark.svg` (transparent), `icon.svg` (rounded tile), `icon-square.svg` (full bleed, for app stores) and PNG exports (`icon-512`, `icon-192`, `apple-touch-icon`, `favicon-32`, `mark-1024`).
