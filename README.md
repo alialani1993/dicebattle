@@ -1,14 +1,14 @@
 # Roll Battles: Escape from Hell
 
-A dark-fantasy bone-casting prototype. You are trapped in Hell and climb out through seven rings, one for each deadly sin: cast bones for souls, build your bones from the faces you collect, beat each ring's three foes, then the sin itself. Lose once and the climb starts over at Ring I, but you keep souls and ash for how far you got. In battles, both sides cast in public, take turns placing bones into a five-slot lane, and resolve the lanes slot by slot. Play against the CPU or a friend online.
+A dark-fantasy bone-casting prototype. You are trapped in Hell and climb out up a spiral tower of seven floors, one for each deadly sin: cast bones for souls, build your bones from the faces you collect, beat each floor's three foes, then the sin itself. Lose once and the climb starts over on Floor I, but you keep souls and ash for how far you got. In battles, both sides cast in public, take turns placing bones into a five-slot lane, and resolve the lanes slot by slot. Play against the CPU or a friend online.
 
 The game is laid out like a phone app, with five tabs:
 
-- **Roll:** shows which ring of Hell you're in and the next foe in your way. Tap **Cast the bones** to cast five bones for souls. Numbers, ×2 Next and ×2 Total score; the game arranges the best order.
+- **Roll:** shows which floor of the tower you're on and the next foe in your way. Tap **Cast the bones** to cast five bones for souls. Numbers, ×2 Next and ×2 Total score; the game arranges the best order.
 - **Loadout:** keep as many bones as you like in one grid. Tap a bone to pick or drop it for the current preset; hold a bone (or right-click it, or press E) to edit its name, faces and skin.
 - **Shop:** buy face packs and bone skins with souls. Skins come in sets (Starter, Classes, Gemstones, Cosmos); tap one to turn it in 3D and pick its color.
 - **Craft:** burn spare faces to ash, and spend ash to craft the faces you want.
-- **Battle:** climb the seven rings (Sloth, Gluttony, Greed, Lust, Envy, Wrath, Pride), solve challenge puzzles, or play PvP against the CPU or a friend online. Each sin has its own twist, and beating it unlocks its face in packs and crafting.
+- **Battle:** climb the tower's seven floors (Sloth, Gluttony, Greed, Lust, Envy, Wrath, Pride); the five bones you start a climb with stay locked in until it ends, solve challenge puzzles, or play PvP against the CPU or a friend online. Each sin has its own twist, and beating it unlocks its face in packs and crafting. Every fight ends on a card showing the tower, where you are on it, and your highest climb.
 
 Progress is saved in your browser.
 
