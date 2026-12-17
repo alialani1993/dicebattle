@@ -39,6 +39,7 @@ header.top{flex:none;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap
 .lp{color:var(--mute);font-weight:600;align-self:center;font-size:14px}
 body[data-app=match] .app-only,body:not([data-app=match]) .match-only{display:none!important}
 body[data-kind=boss] .pvp-only,body[data-kind=chal] .pvp-only{display:none!important}
+  .instaw{display:flex;gap:8px;justify-content:center;margin-top:8px}.insta span{color:var(--gold);font-weight:700;margin-left:4px}.instan{margin:4px 0 0;text-align:center;font-size:12px;color:var(--mute)}
 </style>
 <header class="top">
   <svg class="brandmk" aria-hidden="true" viewBox="0 0 100 100"><defs><filter id="hmeghm" x="-80%" y="-200%" width="260%" height="500%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -2185,6 +2186,27 @@ function ptsRoll(){
     const fl=document.getElementById('p-float');if(fl){fl.textContent='+'+pts;fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go')}
   });
 }
+// insta casts: skip the show for ash. Each costs 1 ash per 5 souls the casting preset averages,
+// just under what a pack burns back into, so ash -> souls -> packs -> ash never runs at a profit
+const INSTA_RATE=5,avgCache={};
+function avgCast(dice){
+  const key=dice.map(d=>d.faces.map(fname).join(',')).join('|');if(avgCache[key])return avgCache[key];
+  let t=0;const N=300;for(let k=0;k<N;k++){const F=dice.map(d=>d.faces[rint(d.faces.length)]);t+=ptsResolve(ptsBest(F).map(i=>F[i])).total}
+  return avgCache[key]=t/N;
+}
+const instaCost=(dice,n)=>n*Math.max(1,Math.ceil(avgCast(dice)/INSTA_RATE));
+function instaRoll(n){
+  if(anim||PR.phase==='rolling')return;
+  const dice=presetDice(preById(SO.ptsPreset));
+  if(dice.length<5){PR.msg='This preset needs 5 bones. Fill it in the Loadout tab.';renderApp();return}
+  const cost=instaCost(dice,n);if(SO.dust<cost){PR.msg=`Casting ×${n} costs ${cost} ash; you have ${SO.dust}.`;renderApp();return}
+  let sum=0,top=0,last=null;
+  for(let k=0;k<n;k++){const F=dice.map(d=>d.faces[rint(d.faces.length)]),ord=ptsBest(F),r=ptsResolve(ord.map(i=>F[i]));sum+=r.total;top=Math.max(top,r.total);last={F,ord,r}}
+  SO.dust-=cost;SO.points+=sum;SO.rolls+=n;SO.best=Math.max(SO.best,top);saveSO();
+  PR.msg='';PR.dice=dice.map(d=>d.id);PR.faces=last.F;PR.order=last.ord;PR.res=last.r;PR.phase='scored';PR.last={pts:sum,bonus:false,total:sum,insta:n,top,cost};
+  PR.hist.unshift(sum);PR.hist=PR.hist.slice(0,8);renderApp();
+  const fl=document.getElementById('p-float');if(fl){fl.textContent='+'+sum;fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go')}
+}
 function tumble(items,dur,done){
   stopAnim();const n=items.length,ts=[];anim={ts};
   items.forEach((it,i)=>{
@@ -2259,8 +2281,9 @@ function rollView(){
   <div class="rtop"><label class="psel">Casting with <select id="pts-preset" aria-label="Preset for casting">${presetOpts(p.id)}</select></label><span class="rbonus ${dl?'on':''}">${dl?`Daily tithe: souls ×2 for ${dl} more casts`:'Daily tithe paid'}</span></div>
   <div class="table rtable"><div class="pfloat" id="p-float" aria-hidden="true"></div>
   <div class="lane plane" id="pl" style="--n:5">${lane}</div>
-  <div class="rres" aria-live="polite">${PR.msg?`<span class="warn">${PR.msg}</span>`:ph==='scored'?`<span class="rsc">+${l.pts}</span> souls claimed${l.bonus?' (tithe ×2)':''}`:ph==='rolling'?'The bones fall…':'Tap Cast the bones, or press Space.'}</div>
+  <div class="rres" aria-live="polite">${PR.msg?`<span class="warn">${PR.msg}</span>`:ph==='scored'?(l.insta?`<span class="rsc">+${l.pts}</span> souls from ${l.insta} casts`:`<span class="rsc">+${l.pts}</span> souls claimed${l.bonus?' (tithe ×2)':''}`):ph==='rolling'?'The bones fall…':'Tap Cast the bones, or press Space.'}</div>
   <div class="rollwrap"><button class="btn roll" data-act="p-roll" ${ph==='rolling'?'disabled':''}>Cast the bones</button></div>
+  ${dice.length===5?`<div class="instaw">${[10,100].map(n=>{const c=instaCost(dice,n);return `<button class="btn ghost sm insta" data-act="p-insta" data-k="${n}" ${ph==='rolling'||SO.dust<c?'disabled':''}>Cast ×${n} <span>${c} ash</span></button>`}).join('')}</div><p class="instan">Instant casts skip the show for ash and don't use the daily tithe.</p>`:''}
   <p class="shist">${PR.hist.length?'Last: '+PR.hist.map(h=>'+'+h).join(' '):'&nbsp;'}</p></div>
   <p class="rnote">Only numbers and ×2 faces count when casting; abilities work in battles. Best cast ${SO.best} · ${SO.rolls.toLocaleString()} ${SO.rolls===1?'cast':'casts'}.</p>`;
 }
@@ -2587,6 +2610,7 @@ function appClick(t){
   if(a==='p-rensave')renameSave(+t.dataset.k);
   else if(a==='p-rencancel'){closeModal();if(SL.renBack==='prep')renderPrep();else renderApp()}
   else if(a==='p-roll')ptsRoll();
+  else if(a==='p-insta')instaRoll(+t.dataset.k);
   else if(a==='p-pack')openPack(t.dataset.k);
   else if(a==='p-again'){if(PR.pack)openPack(PR.pack.k)}
   else if(a==='p-keep')keepFace(+t.dataset.i);

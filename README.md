@@ -4,7 +4,7 @@ A dark-fantasy bone-casting prototype. You are trapped in Hell and climb out up 
 
 The game is laid out like a phone app, with five tabs:
 
-- **Roll:** shows which floor of the tower you're on and the next foe in your way. Tap **Cast the bones** to cast five bones for souls. Numbers, ×2 Next and ×2 Total score; the game arranges the best order.
+- **Roll:** shows which floor of the tower you're on and the next foe in your way. Tap **Cast the bones** to cast five bones for souls. Numbers, ×2 Next and ×2 Total score; the game arranges the best order. **Cast ×10** and **Cast ×100** skip the show for ash: each instant cast costs 1 ash per 5 souls your casting bones average, and instant casts don't use the daily tithe.
 - **Loadout:** keep as many bones as you like in one grid. Tap a bone to pick or drop it for the current preset; hold a bone (or right-click it, or press E) to edit its name, faces and skin.
 - **Shop:** buy face packs and bone skins with souls. Skins come in sets (Starter, Classes, Gemstones, Cosmos); tap one to turn it in 3D and pick its color.
 - **Craft:** burn spare faces to ash, and spend ash to craft the faces you want.
